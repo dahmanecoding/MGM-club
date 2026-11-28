@@ -1,0 +1,367 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-20T12:47:52.262316+00:00",
+  "title": "Design System: MGM Faenza",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "tonalRamp": [
+          "oklch(15% 0.0169 88.00)",
+          "oklch(26% 0.0169 88.00)",
+          "oklch(38% 0.0169 88.00)",
+          "oklch(49% 0.0169 88.00)",
+          "oklch(61% 0.0169 88.00)",
+          "oklch(72% 0.0169 88.00)",
+          "oklch(84% 0.0169 88.00)",
+          "oklch(95% 0.0169 88.00)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0112 136.57)",
+          "oklch(26% 0.0112 136.57)",
+          "oklch(38% 0.0112 136.57)",
+          "oklch(49% 0.0112 136.57)",
+          "oklch(61% 0.0112 136.57)",
+          "oklch(72% 0.0112 136.57)",
+          "oklch(84% 0.0112 136.57)",
+          "oklch(95% 0.0112 136.57)"
+        ]
+      },
+      "copper": {
+        "role": "primary",
+        "displayName": "Copper",
+        "tonalRamp": [
+          "oklch(15% 0.0902 54.52)",
+          "oklch(26% 0.0902 54.52)",
+          "oklch(38% 0.0902 54.52)",
+          "oklch(49% 0.0902 54.52)",
+          "oklch(61% 0.0902 54.52)",
+          "oklch(72% 0.0902 54.52)",
+          "oklch(84% 0.0902 54.52)",
+          "oklch(95% 0.0902 54.52)"
+        ]
+      },
+      "teal": {
+        "role": "secondary",
+        "displayName": "Teal",
+        "tonalRamp": [
+          "oklch(15% 0.0625 186.88)",
+          "oklch(26% 0.0625 186.88)",
+          "oklch(38% 0.0625 186.88)",
+          "oklch(49% 0.0625 186.88)",
+          "oklch(61% 0.0625 186.88)",
+          "oklch(72% 0.0625 186.88)",
+          "oklch(84% 0.0625 186.88)",
+          "oklch(95% 0.0625 186.88)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "tonalRamp": [
+          "oklch(15% 0.0125 164.25)",
+          "oklch(26% 0.0125 164.25)",
+          "oklch(38% 0.0125 164.25)",
+          "oklch(49% 0.0125 164.25)",
+          "oklch(61% 0.0125 164.25)",
+          "oklch(72% 0.0125 164.25)",
+          "oklch(84% 0.0125 164.25)",
+          "oklch(95% 0.0125 164.25)"
+        ]
+      },
+      "site-bg": {
+        "role": "neutral",
+        "displayName": "Site Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0063 179.05)",
+          "oklch(26% 0.0063 179.05)",
+          "oklch(38% 0.0063 179.05)",
+          "oklch(49% 0.0063 179.05)",
+          "oklch(61% 0.0063 179.05)",
+          "oklch(72% 0.0063 179.05)",
+          "oklch(84% 0.0063 179.05)",
+          "oklch(95% 0.0063 179.05)"
+        ]
+      },
+      "app-bg": {
+        "role": "neutral",
+        "displayName": "App Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0129 160.14)",
+          "oklch(26% 0.0129 160.14)",
+          "oklch(38% 0.0129 160.14)",
+          "oklch(49% 0.0129 160.14)",
+          "oklch(61% 0.0129 160.14)",
+          "oklch(72% 0.0129 160.14)",
+          "oklch(84% 0.0129 160.14)",
+          "oklch(95% 0.0129 160.14)"
+        ]
+      },
+      "app-gold": {
+        "role": "primary",
+        "displayName": "App Gold",
+        "tonalRamp": [
+          "oklch(15% 0.0880 76.23)",
+          "oklch(26% 0.0880 76.23)",
+          "oklch(38% 0.0880 76.23)",
+          "oklch(49% 0.0880 76.23)",
+          "oklch(61% 0.0880 76.23)",
+          "oklch(72% 0.0880 76.23)",
+          "oklch(84% 0.0880 76.23)",
+          "oklch(95% 0.0880 76.23)"
+        ]
+      },
+      "app-muted": {
+        "role": "neutral",
+        "displayName": "App Muted",
+        "tonalRamp": [
+          "oklch(15% 0.0195 116.65)",
+          "oklch(26% 0.0195 116.65)",
+          "oklch(38% 0.0195 116.65)",
+          "oklch(49% 0.0195 116.65)",
+          "oklch(61% 0.0195 116.65)",
+          "oklch(72% 0.0195 116.65)",
+          "oklch(84% 0.0195 116.65)",
+          "oklch(95% 0.0195 116.65)"
+        ]
+      },
+      "nav-bg": {
+        "role": "neutral",
+        "displayName": "Nav Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0181 158.47)",
+          "oklch(26% 0.0181 158.47)",
+          "oklch(38% 0.0181 158.47)",
+          "oklch(49% 0.0181 158.47)",
+          "oklch(61% 0.0181 158.47)",
+          "oklch(72% 0.0181 158.47)",
+          "oklch(84% 0.0181 158.47)",
+          "oklch(95% 0.0181 158.47)"
+        ]
+      },
+      "active-gold": {
+        "role": "primary",
+        "displayName": "Active Gold",
+        "tonalRamp": [
+          "oklch(15% 0.0916 77.40)",
+          "oklch(26% 0.0916 77.40)",
+          "oklch(38% 0.0916 77.40)",
+          "oklch(49% 0.0916 77.40)",
+          "oklch(61% 0.0916 77.40)",
+          "oklch(72% 0.0916 77.40)",
+          "oklch(84% 0.0916 77.40)",
+          "oklch(95% 0.0916 77.40)"
+        ]
+      },
+      "create-gold": {
+        "role": "primary",
+        "displayName": "Create Gold",
+        "tonalRamp": [
+          "oklch(15% 0.0853 74.86)",
+          "oklch(26% 0.0853 74.86)",
+          "oklch(38% 0.0853 74.86)",
+          "oklch(49% 0.0853 74.86)",
+          "oklch(61% 0.0853 74.86)",
+          "oklch(72% 0.0853 74.86)",
+          "oklch(84% 0.0853 74.86)",
+          "oklch(95% 0.0853 74.86)"
+        ]
+      },
+      "forest-panel": {
+        "role": "neutral",
+        "displayName": "Forest Panel",
+        "tonalRamp": [
+          "oklch(15% 0.0284 156.51)",
+          "oklch(26% 0.0284 156.51)",
+          "oklch(38% 0.0284 156.51)",
+          "oklch(49% 0.0284 156.51)",
+          "oklch(61% 0.0284 156.51)",
+          "oklch(72% 0.0284 156.51)",
+          "oklch(84% 0.0284 156.51)",
+          "oklch(95% 0.0284 156.51)"
+        ]
+      },
+      "field-bg": {
+        "role": "neutral",
+        "displayName": "Field Bg",
+        "tonalRamp": [
+          "oklch(15% 0.0136 154.30)",
+          "oklch(26% 0.0136 154.30)",
+          "oklch(38% 0.0136 154.30)",
+          "oklch(49% 0.0136 154.30)",
+          "oklch(61% 0.0136 154.30)",
+          "oklch(72% 0.0136 154.30)",
+          "oklch(84% 0.0136 154.30)",
+          "oklch(95% 0.0136 154.30)"
+        ]
+      },
+      "field-border": {
+        "role": "neutral",
+        "displayName": "Field Border",
+        "tonalRamp": [
+          "oklch(15% 0.0180 145.29)",
+          "oklch(26% 0.0180 145.29)",
+          "oklch(38% 0.0180 145.29)",
+          "oklch(49% 0.0180 145.29)",
+          "oklch(61% 0.0180 145.29)",
+          "oklch(72% 0.0180 145.29)",
+          "oklch(84% 0.0180 145.29)",
+          "oklch(95% 0.0180 145.29)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Website Display",
+        "purpose": "Large incumbent website headings."
+      },
+      "app-title": {
+        "displayName": "App Title",
+        "purpose": "Compact app first-level headings."
+      }
+    },
+    "shadows": [
+      {
+        "name": "button",
+        "value": "0 6px 14px #0004",
+        "purpose": "Incumbent action depth."
+      },
+      {
+        "name": "app-nav",
+        "value": "0 -8px 24px #080d0a40",
+        "purpose": "Fixed app navigation separation."
+      },
+      {
+        "name": "create",
+        "value": "0 5px 16px #0006",
+        "purpose": "Raised create action."
+      },
+      {
+        "name": "venue-popup",
+        "value": "0 12px 28px #070d0b80",
+        "purpose": "Venue overlay separation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-background",
+        "value": "background .2s",
+        "purpose": "Primary and secondary fill changes."
+      },
+      {
+        "name": "panel-enter",
+        "value": ".25s ease; opacity .45 to 1; translateY(6px) to translateY(0)",
+        "purpose": "Incumbent website detail panel; .18s on mobile."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation:none!important; transition:none!important",
+        "purpose": "Honor prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "700px"
+      },
+      {
+        "name": "app-wide",
+        "value": "800px"
+      },
+      {
+        "name": "website-medium",
+        "value": "1000px"
+      },
+      {
+        "name": "website-wide",
+        "value": "1600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Incumbent copper action with diamond ornament.",
+      "html": "<button class=\"ds-button\">Proponi una giornata</button>",
+      "css": ".ds-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:48px;padding:14px 24px;border:1px solid var(--copper,#d69a72);border-radius:3px;background:var(--copper,#d69a72);color:#191d1c;font:700 13px \"DM Sans\",sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 6px 14px #0004;transition:background .2s}.ds-button::before{content:\"\";width:7px;height:7px;border:1px solid currentColor;transform:rotate(45deg);opacity:.65}.ds-button:hover{background:#eab38e}.ds-button:focus-visible{outline:3px solid #f3ca8c;outline-offset:4px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet secondary action.",
+      "html": "<button class=\"ds-button ds-secondary\">Annulla</button>",
+      "css": ".ds-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:48px;padding:14px 24px;border:1px solid var(--copper,#d69a72);border-radius:3px;background:var(--copper,#d69a72);color:#191d1c;font:700 13px \"DM Sans\",sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 6px 14px #0004;transition:background .2s}.ds-button::before{content:\"\";width:7px;height:7px;border:1px solid currentColor;transform:rotate(45deg);opacity:.65}.ds-button:hover{background:#eab38e}.ds-button:focus-visible{outline:3px solid #f3ca8c;outline-offset:4px}.ds-secondary{background:transparent;color:var(--paper,#eee9dd);border-color:#69736b}.ds-secondary:hover{background:#303833}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Readable app form value.",
+      "html": "<input class=\"ds-field\" aria-label=\"Nome armata\" placeholder=\"Nome armata\">",
+      "css": ".ds-field{width:100%;min-height:46px;padding:13px 14px;border:1px solid #596259;border-radius:3px;background:#202722;color:var(--paper,#eee9dd);font:400 16px \"DM Sans\",sans-serif;caret-color:var(--copper,#d69a72)}.ds-field::placeholder{color:#a8b1a7}.ds-field:focus-visible{outline:3px solid #f3ca8c;outline-offset:4px}"
+    },
+    {
+      "name": "Venue Filter",
+      "kind": "chip",
+      "refersTo": "venue-filter",
+      "description": "Rectangular venue selector with selected state.",
+      "html": "<button class=\"ds-filter\" aria-pressed=\"true\">Cappuccini</button>",
+      "css": ".ds-filter{min-height:44px;padding:10px 16px;border:1px solid #9c8258;background:#1b2b21;color:#f8e4bc;font:400 14px \"DM Sans\",sans-serif;cursor:pointer}.ds-filter[aria-pressed=true]{background:var(--app-gold,#dfb77d);color:#18241c}.ds-filter:focus-visible{outline:3px solid #f3ca8c;outline-offset:4px}"
+    },
+    {
+      "name": "Venue Popup",
+      "kind": "card",
+      "refersTo": "venue-popup",
+      "description": "Forest overlay for venue days and honest empty states.",
+      "html": "<section class=\"ds-popup\"><h2>Cappuccini</h2><p>Nessuna giornata in programma.</p><button aria-label=\"Chiudi\" class=\"ds-close\">\u00d7</button></section>",
+      "css": ".ds-popup{position:relative;max-width:440px;background:#1b2b21;color:#eee9d9;padding:20px;box-shadow:0 12px 28px #070d0b80}.ds-popup h2{margin:0;font:600 28px/1.04 \"Barlow Condensed\",sans-serif;letter-spacing:-.015em}.ds-popup p{font:400 14px/1.6 \"DM Sans\",sans-serif}.ds-close{position:absolute;right:7px;top:7px;min-width:44px;min-height:44px;background:transparent;border:0;color:#eee9d9;font-size:28px;cursor:pointer}.ds-close:focus-visible{outline:3px solid #f3ca8c;outline-offset:4px}"
+    },
+    {
+      "name": "App Navigation",
+      "kind": "nav",
+      "description": "Five destinations with raised central create action.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"App\"><a href=\"#map\" aria-current=\"page\">Mappa</a><a href=\"#games\">Giornate</a><a class=\"ds-create\" href=\"#create\"><span><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></span>Crea giornata</a><a href=\"#armies\">Armate</a><a href=\"#profile\">Profilo</a></nav>",
+      "css": ".ds-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-height:84px;padding:10px 8px;background:#1b251f;border-top:1px solid #65593f;box-shadow:0 -8px 24px #080d0a40}.ds-nav a{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:58px;padding-top:4px;color:#c4c7b9;font:400 11px/1.3 \"DM Sans\",sans-serif;text-align:center;text-decoration:none}.ds-nav a[aria-current=page]{color:#f3ca8c}.ds-nav .ds-create{padding-top:0;color:#eed5b0}.ds-create span{display:grid;place-items:center;width:56px;height:56px;margin-top:-29px;border-radius:50%;background:#dab27b;color:#17221b;box-shadow:0 5px 16px #0006}.ds-create svg{width:29px;height:29px}.ds-nav a:focus-visible{outline:3px solid #f3ca8c;outline-offset:4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Club Atlas",
+    "overview": "The incumbent MGM world combines green-black surfaces, warm metal accents, condensed display lettering and a painted local fantasy atlas. The app extends that world with readable member tools and a fixed five-destination navigation bar.\n\nArtwork provides atmosphere; HTML controls carry venue names, dates and actions. Compact, ruled lists and restrained panels preserve room for the map and club information.",
+    "keyCharacteristics": [
+      "Green-black surfaces with copper and antique brass accents.",
+      "Barlow Condensed headings paired with DM Sans text.",
+      "Painted atlas, geometric ornament and consistent stroke SVG icons."
+    ],
+    "rules": [
+      {
+        "name": "The Metal Accent Rule",
+        "body": "Preserve the existing copper website controls and brass app accents; keep large reading surfaces dark.",
+        "section": "colors"
+      },
+      {
+        "name": "The Whole Atlas Rule",
+        "body": "Keep the complete painted atlas and both interactive venues visible at narrow widths.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do retain the illustrated atlas and readable HTML venue controls.",
+      "Do use condensed headings and DM Sans for forms, dates and navigation.",
+      "Do keep mobile controls at least 44px tall and form text at 16px.",
+      "Do preserve safe-area clearance around the fixed app navigation."
+    ],
+    "donts": [
+      "Don't crop away either venue from the app atlas.",
+      "Don't introduce a replacement palette or unrelated display face.",
+      "Don't use tiny display lettering for event metadata or form values."
+    ]
+  }
+}
