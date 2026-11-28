@@ -267,6 +267,10 @@ function homeTemplate() {
       <div id="event-editor"></div>
     </section>
     <section class="web-armies">${homeArmyPanel()}</section>
+    <section class="glory-teaser" aria-labelledby="glory-teaser-title">
+      <img src="/decorations/ancient-waystone.png" alt="" loading="lazy" decoding="async" />
+      <div><p class="eyebrow">Campagna narrativa</p><h2 id="glory-teaser-title">Path to Glory</h2><p>La storia della tua armata prende forma una partita alla volta. Scegli le tue miniature, gioca al club e ritrova i risultati nel tuo diario.</p><a class="button" href="#glory">Apri il percorso ${icon("arrow")}</a></div>
+    </section>
     <section id="club" class="club">
       <div><h2>Le nostre sedi a Faenza</h2><p>Dal 1983, MGM è un punto d’incontro a Faenza per chi ama giocare insieme. Oggi condividiamo soprattutto Age of Sigmar, tra partite al club e qualche avventura nei tornei.</p></div>
       <div class="venues">
@@ -354,6 +358,62 @@ function renderHome() {
   bindHomeInteractions();
   bindArmyForm(main);
   if (!isApp()) loadHomeGames();
+}
+
+async function renderGloryPage() {
+  const token = appRenderToken;
+  renderedView = "glory";
+  footer.hidden = isApp();
+  main.innerHTML = `<section class="glory-page">
+    <a class="text-link" href="#home">← Torna alla mappa</a>
+    <div class="glory-heading"><div><p class="eyebrow">La tua campagna narrativa</p><h1>Path to Glory</h1><p>Ogni battaglia aggiunge un capitolo alla storia della tua armata. Parti da una fazione, trova una giornata di gioco e conserva i risultati qui.</p></div><img src="/decorations/ancient-waystone.png" alt="" loading="lazy" decoding="async" /></div>
+    <ol class="glory-steps">
+      <li><span>01</span><h2>Raduna l’armata</h2><p>Dalle un nome e scegli la fazione con cui iniziare.</p><a href="#${isApp() ? "armies" : "new-army"}">Le tue armate ${icon("arrow")}</a></li>
+      <li><span>02</span><h2>Gioca al club</h2><p>Partecipa a una giornata a Cappuccini o Franchi.</p><a href="#games">Trova una giornata ${icon("arrow")}</a></li>
+      <li><span>03</span><h2>Scrivi la cronaca</h2><p>Registra risultato, avversario e armata dopo la partita.</p><a href="#my-games">Le mie partite ${icon("arrow")}</a></li>
+    </ol>
+    <div class="glory-journal"><div class="section-top"><div><p class="eyebrow">Le tue cronache</p><h2>Diario delle battaglie</h2></div></div><div id="glory-content" aria-live="polite"></div></div>
+  </section>`;
+  const content = main.querySelector("#glory-content");
+  if (!currentUser) {
+    content.innerHTML = `<p>Accedi per vedere le tue armate e i risultati delle partite registrate.</p><a class="button" data-glory-login href="#account">Accedi all’area soci ${icon("arrow")}</a>`;
+    content.querySelector("[data-glory-login]").onclick = () => { matchReturnRoute = "glory"; };
+    return;
+  }
+  const results = [];
+  for (let offset = 0; ; offset += 100) {
+    const { data, error } = await supabase.from("match_results")
+      .select("id,player_a,player_b,army_a,army_b,points_a,points_b,winner,day:game_days(title,venue,starts_at)")
+      .order("created_at", { ascending: false }).order("id").range(offset, offset + 99);
+    if (token !== appRenderToken || !content.isConnected) return;
+    if (error) { content.innerHTML = '<p role="alert">Non riesco a caricare il diario. Controlla la connessione e riapri questa pagina.</p>'; return; }
+    results.push(...data);
+    if (data.length < 100) break;
+  }
+  if (!results.length) {
+    content.innerHTML = `<p>Non hai ancora registrato battaglie. Dopo una giornata di gioco potrai aggiungere qui il primo risultato.</p><a class="button secondary" href="#games">Vedi le giornate ${icon("arrow")}</a>`;
+    return;
+  }
+  const armiesUsed = [...new Set(results.map(row => row.player_a === currentUser.id ? row.army_a : row.army_b))].sort((a,b) => a.localeCompare(b,"it"));
+  content.innerHTML = `<label class="glory-filter">Mostra armata<select id="glory-army"><option value="">Tutte le armate</option>${armiesUsed.map(army => `<option value="${escapeHtml(army)}">${escapeHtml(army)}</option>`).join("")}</select></label><div id="glory-results"></div>`;
+  const list = content.querySelector("#glory-results");
+  const paint = () => {
+    const chosen = content.querySelector("#glory-army").value;
+    const rows = results.filter(row => !chosen || (row.player_a === currentUser.id ? row.army_a : row.army_b) === chosen);
+    const victories = rows.filter(row => row.winner === currentUser.id).length;
+    const draws = rows.filter(row => row.winner === null).length;
+    list.innerHTML = `<div class="glory-totals"><div><strong>${rows.length}</strong><span>Partite</span></div><div><strong>${victories}</strong><span>Vittorie</span></div><div><strong>${draws}</strong><span>Pareggi</span></div></div><div class="glory-battles">${rows.map(row => {
+      const first = row.player_a === currentUser.id;
+      const mine = first ? row.army_a : row.army_b;
+      const opponent = first ? row.army_b : row.army_a;
+      const ownPoints = first ? row.points_a : row.points_b;
+      const otherPoints = first ? row.points_b : row.points_a;
+      const outcome = row.winner === null ? "Pareggio" : row.winner === currentUser.id ? "Vittoria" : "Sconfitta";
+      return `<article class="glory-battle"><div><time>${row.day?.starts_at ? escapeHtml(dateLabel(row.day.starts_at)) : "Data non disponibile"}</time><h3>${escapeHtml(mine)} <span>contro ${escapeHtml(opponent)}</span></h3><p>${escapeHtml(row.day?.venue || "MGM")} · ${ownPoints} a ${otherPoints} punti</p></div><div><strong>${outcome}</strong><a class="text-link" href="#edit-match/${row.id}">Apri risultato</a></div></article>`;
+    }).join("")}</div>`;
+  };
+  content.querySelector("#glory-army").addEventListener("change", paint);
+  paint();
 }
 
 function renderAccount() {
@@ -697,7 +757,7 @@ function renderForHash() {
     window.scrollTo(0,0);
     return;
   }
-  const pageViews = { account: renderAccount, dashboard: renderMemberDashboard, admin: renderAdmin, privacy: renderPrivacy, reset: renderReset };
+  const pageViews = { account: renderAccount, dashboard: renderMemberDashboard, admin: renderAdmin, glory: renderGloryPage, privacy: renderPrivacy, reset: renderReset };
   if (pageViews[id]) {
     if (renderedView !== id) pageViews[id]();
     window.scrollTo(0, 0);
@@ -814,7 +874,7 @@ async function renderAppPage(route) {
     main.querySelectorAll('[data-filter]').forEach(button=>button.onclick=()=>{main.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b===button));paint(button.dataset.filter);});
     paint(); return;
   }
-  main.innerHTML = `<section class="app-home"><div class="app-map"><h1 class="atlas-heading">Le sedi di Faenza</h1><div class="atlas-art"><img src="/mgm-realm-map.webp" alt="Atlante fantasy di Faenza: fortezze, fiume e due luoghi di ritrovo MGM" fetchpriority="high" /><button class="venue-pin pin-cappuccini" data-map-venue="Cappuccini" aria-expanded="false" aria-controls="venue-popup">${icon('pin')}<span>Cappuccini</span></button><button class="venue-pin pin-franchi" data-map-venue="Franchi" aria-expanded="false" aria-controls="venue-popup">${icon('pin')}<span>Franchi</span></button></div><div id="venue-popup" class="venue-popup" hidden></div></div><div class="app-home-body"><div class="app-section-heading"><h2>Prossime giornate</h2><a href="#games">Tutte le giornate</a></div><div id="app-next-events" aria-live="polite"><p>Caricamento delle giornate…</p></div>${homeArmyPanel()}</div></section>`;
+  main.innerHTML = `<section class="app-home"><div class="app-map"><h1 class="atlas-heading">Le sedi di Faenza</h1><div class="atlas-art"><img src="/mgm-realm-map.webp" alt="Atlante fantasy di Faenza: fortezze, fiume e due luoghi di ritrovo MGM" fetchpriority="high" /><button class="venue-pin pin-cappuccini" data-map-venue="Cappuccini" aria-expanded="false" aria-controls="venue-popup">${icon('pin')}<span>Cappuccini</span></button><button class="venue-pin pin-franchi" data-map-venue="Franchi" aria-expanded="false" aria-controls="venue-popup">${icon('pin')}<span>Franchi</span></button></div><div id="venue-popup" class="venue-popup" hidden></div></div><div class="app-home-body"><div class="app-section-heading"><h2>Prossime giornate</h2><a href="#games">Tutte le giornate</a></div><div id="app-next-events" aria-live="polite"><p>Caricamento delle giornate…</p></div>${homeArmyPanel()}<a class="app-glory-link" href="#glory">${icon("banner")}<span><strong>Path to Glory</strong><small>La storia della tua armata, partita dopo partita</small></span>${icon("arrow")}</a></div></section>`;
   bindArmyForm(main);
   let homeRoster;
   let events=[],loadError=false,loaded=false;

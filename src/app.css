@@ -198,3 +198,54 @@ header nav, header .account-link, .button, .text-link, .hero-tabs button,
 .match-form { gap:1.25rem; }
 .match-form fieldset { padding:1rem; border:1px solid var(--line); }
 .match-form legend { color:var(--copper); padding-inline:.4rem; }
+
+/* Path to Glory uses the club's existing army and match records. */
+.glory-teaser { display:grid; grid-template-columns:minmax(9rem,14rem) 1fr; align-items:center; gap:clamp(1.5rem,5vw,4rem); background:linear-gradient(110deg,#352433,#222630); border-block:1px solid var(--guild-brass); }
+.glory-teaser img { width:100%; max-height:18rem; object-fit:contain; filter:drop-shadow(0 10px 24px #0008); }
+.glory-teaser h2 { margin:.4rem 0 1rem; }
+.glory-teaser p:not(.eyebrow) { font-size:1rem; max-width:50ch; }
+.glory-teaser .button { margin-top:.75rem; }
+.glory-page { max-width:76rem; }
+.glory-heading { display:grid; grid-template-columns:1fr minmax(9rem,15rem); gap:2rem; align-items:center; padding:2.5rem 0 3rem; border-bottom:1px solid var(--guild-brass); }
+.glory-heading h1 { font-size:clamp(3rem,7vw,5.75rem); text-transform:none; font-weight:400; }
+.glory-heading p:not(.eyebrow) { font-size:1.1rem; max-width:55ch; }
+.glory-heading img { width:100%; max-height:16rem; object-fit:contain; }
+.glory-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; list-style:none; margin:2rem 0 4rem; padding:0; }
+.glory-steps li { min-width:0; padding:1.5rem; background:linear-gradient(135deg,#322632,#20232c); border:1px solid var(--guild-brass); }
+.glory-steps li>span { color:var(--copper); font-family:var(--display); font-size:1.65rem; }
+.glory-steps h2 { font-size:1.8rem; margin:.75rem 0; }
+.glory-steps p { font-size:1rem; min-height:3.5rem; }
+.glory-steps a { display:inline-flex; align-items:center; gap:.5rem; color:var(--copper); min-height:44px; }
+.glory-steps svg { width:1.1rem; height:1.1rem; }
+.glory-journal { border-top:1px solid var(--guild-brass); padding-top:2rem; }
+.glory-journal .section-top { margin-bottom:1rem; }
+.glory-filter { display:grid; gap:.5rem; max-width:24rem; margin:1.5rem 0; }
+.glory-totals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin:1.5rem 0; }
+.glory-totals>div { border:1px solid var(--line); padding:1rem 1.25rem; background:#24252d; }
+.glory-totals strong,.glory-totals span { display:block; }
+.glory-totals strong { font-family:var(--display); font-size:2rem; color:var(--copper); }
+.glory-totals span { color:var(--muted); }
+.glory-battle { display:flex; align-items:center; justify-content:space-between; gap:1.5rem; padding:1.25rem 0; border-bottom:1px solid var(--line); }
+.glory-battle>* { min-width:0; }
+.glory-battle time { color:var(--copper); font-size:.95rem; }
+.glory-battle h3 { margin:.4rem 0; font-size:1.5rem; overflow-wrap:anywhere; }
+.glory-battle h3 span { color:var(--muted); font-family:var(--display); font-weight:400; }
+.glory-battle p { margin:.25rem 0; }
+.glory-battle>div:last-child { display:grid; justify-items:end; text-align:right; }
+.glory-battle>div:last-child strong { color:var(--paper); }
+.app-glory-link { display:flex; align-items:center; gap:1rem; padding:1.1rem; margin-top:1rem; border:1px solid var(--guild-brass); background:#322632; text-decoration:none; }
+.app-glory-link>span { display:grid; gap:.15rem; flex:1; min-width:0; }
+.app-glory-link strong { font-family:var(--guild-title); font-size:1.25rem; }
+.app-glory-link small { color:var(--muted); font-size:.95rem; }
+.app-glory-link svg { color:var(--copper); }
+@media(max-width:700px) {
+  header nav { flex-wrap:wrap; justify-content:flex-start; gap:.25rem 1rem; }
+  .glory-teaser { grid-template-columns:1fr; gap:0; }
+  .glory-teaser img { width:8rem; max-height:8rem; }
+  .glory-heading { grid-template-columns:1fr 7rem; gap:.5rem; }
+  .glory-heading img { max-height:9rem; }
+  .glory-steps { grid-template-columns:1fr; margin-bottom:2.5rem; }
+  .glory-steps p { min-height:0; }
+  .glory-battle { align-items:flex-start; flex-direction:column; gap:.25rem; }
+  .glory-battle>div:last-child { justify-items:start; text-align:left; }
+}
