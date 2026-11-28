@@ -18,6 +18,7 @@ La build statica Vite si genera con `pnpm build`.
 - I permessi della console dipendono dal ruolo e dalle capability presenti in `public.staff`; il controllo viene applicato anche da Supabase RLS e dalle funzioni RPC protette.
 - Il link admin compare solo dopo l’accesso di un utente autorizzato. La rotta `#admin` verifica comunque i permessi lato database.
 - Le richieste inviate dal modulo vengono salvate in `public.requests`; il trigger associato le inserisce nella coda `public.email_outbox`.
+- `#glory` apre Path to Glory su sito e app: guida alla campagna narrativa e diario personale ricavato dai risultati già registrati, con filtro per armata, vittorie e pareggi. Usa le tabelle esistenti e non richiede una nuova migrazione.
 
 ## Migrazioni Supabase
 
