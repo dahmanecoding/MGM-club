@@ -1,0 +1,200 @@
+.install-app{border:1px solid var(--copper);color:var(--paper);background:transparent;padding:10px 14px;min-height:44px;font:inherit;font-size:14px;cursor:pointer;margin-left:12px}
+#install-help{max-width:480px;background:#222b24;color:#f0e7d5;padding:28px;border:1px solid #ab8a5c}#install-help::backdrop{background:#080e0cd9}#install-help h2{font-size:36px}#install-help p{font-size:16px}#install-help .button{margin:6px 0}.install-close{float:right;background:none;border:0;color:inherit;font-size:28px;min-width:44px;min-height:44px}
+.app-nav{display:none}.app-mode{--app-gold:#dfb77d;--app-muted:#c4c7b9;min-height:100dvh;padding-bottom:calc(96px + env(safe-area-inset-bottom));background:#171e1a}.app-mode>header{height:76px;min-height:76px;padding:12px 22px;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #514a38;gap:12px}.app-mode>header nav,.app-mode>footer,.app-mode>header .account-link{display:none}.app-mode>header .brand small{font-size:9px}.app-mode>header .brand>span{font-size:27px}.app-mode>header .crest{width:30px;height:38px}.app-mode .app-nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#1b251f;border-top:1px solid #65593f;padding:10px 8px max(10px,env(safe-area-inset-bottom));z-index:40;box-shadow:0 -8px 24px #080d0a40}.app-nav a{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;text-decoration:none;color:#c4c7b9;min-height:58px;min-width:0}.app-nav svg{width:23px;height:23px}.app-nav small{font-size:12px;line-height:1.3;text-align:center}.app-nav a.active{color:#f3ca8c}.app-nav-create span{display:grid;place-items:center;background:#dab27b;color:#17221b;width:56px;height:56px;margin-top:-29px;border-radius:50%;box-shadow:0 5px 16px #0006}.app-nav-create svg{width:29px;height:29px}.app-mode .notice{bottom:110px}.app-mode main>.app-home{padding:0}.app-map{position:relative;overflow:hidden;background:#393e2e;height:clamp(370px,58dvh,620px)}.app-map>img{height:100%;width:100%;object-fit:cover;object-position:center}.app-map::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0b160de6,transparent 36%,transparent 70%,#171e1a)}.map-title{position:absolute;top:24px;left:24px;right:24px;z-index:2}.map-title h1{font-size:clamp(42px,7vw,68px);color:#fff0d5;margin:0}.map-title p{color:#e2dfcf;font-size:15px;margin:4px 0}.venue-pin{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;color:#ffe1ad;cursor:pointer;transform:translate(-50%,-50%);min-width:80px;min-height:64px}.venue-pin>svg{width:36px;height:36px;fill:#1b2b21;filter:drop-shadow(0 4px 6px #000a)}.venue-pin span{background:#17251ef2;padding:6px 10px;border:1px solid #c79f67;font-size:14px}.pin-cappuccini{top:39%;left:24%}.pin-franchi{top:58%;left:80%}.map-caption{position:absolute;bottom:18px;left:24px;right:24px;z-index:2;color:#e3dfcc;font-size:12px}.app-home-body{padding:22px 24px 36px;max-width:960px;margin:auto}.app-home h2{font-size:30px}.app-home-body p{font-size:16px}.app-mode .button{min-height:48px}.app-mode :focus-visible{outline:3px solid #f3ca8c;outline-offset:4px}.app-mode ::selection{color:#171e1a;background:#dfb77d}.app-mode input,.app-mode select,.app-mode textarea{font-size:16px}.app-mode form label{font-size:14px}.app-mode main>section:not(.app-home){padding:28px 24px}.app-mode h1{font-size:44px}.app-mode h2{font-size:32px}
+@media(min-width:800px){.app-mode>header{padding-inline:max(24px,calc((100% - 1080px)/2))}.app-mode main{max-width:1080px;margin:auto}.app-mode .app-nav{max-width:720px;margin:auto;border-inline:1px solid #65593f}.app-map{height:580px}.pin-cappuccini{left:19%}.pin-franchi{left:84%}}
+@media(max-width:700px){header .install-app{margin-left:0;font-size:12px;padding:8px}.app-mode .app-nav small{font-size:11px}}
+.app-map{height:clamp(440px,65dvh,640px)}.atlas-art{position:absolute;inset:0}.atlas-art>img{width:100%;height:100%;object-fit:cover;object-position:center}.map-switch{position:absolute;top:118px;left:24px;display:flex;gap:8px;z-index:3}.map-switch button,.venue-filters button{min-height:44px;padding:10px 16px;border:1px solid #9c8258;background:#1b2b21;color:#f8e4bc;font-size:14px;cursor:pointer}.map-switch button[aria-expanded=true],.venue-filters .selected{background:#dfb77d;color:#18241c}.venue-popup{position:absolute;z-index:5;bottom:44px;left:20px;right:20px;max-width:440px;background:#1b2b21;color:#eee9d9;padding:20px;box-shadow:0 12px 28px #070d0b80}.venue-popup[hidden]{display:none}.venue-popup h2{font-size:28px;margin:0}.venue-popup p{font-size:14px;line-height:1.6;margin:10px 0}.venue-popup .popup-location{color:#c9ceb9;margin:0 0 12px}.popup-close{position:absolute;right:7px;top:7px;background:transparent;border:0;color:#eee9d9;min-width:44px;min-height:44px;font-size:28px;cursor:pointer}.popup-event strong,.popup-event time{display:block}.popup-event time{color:#edc68e}.venue-popup .text-link{font-size:14px;display:inline-flex;padding:8px 0;min-height:44px}.app-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px}.app-section-heading a{color:#e3bd85;font-size:14px;min-height:44px;display:inline-flex;align-items:center}.app-section-heading p{width:100%}.app-event{display:flex;align-items:flex-start;gap:16px;padding:22px 0;border-bottom:1px solid #46503e;min-width:0}.app-event>div:last-child{min-width:0}.event-glyph{color:#dfb77d;flex-shrink:0;padding-top:2px}.event-glyph svg{width:26px;height:26px}.app-event time{color:#e4c18e;font-size:14px;font-variant-numeric:tabular-nums}.app-event h3{font-size:26px;line-height:1.2;margin:7px 0;overflow-wrap:anywhere}.app-event p{color:#c4c7b9;font-size:14px;margin:0}.app-home-body>.button{margin-top:24px}.app-club-note{font-size:13px!important;margin-top:28px;color:#c4c7b9}.app-empty{padding:20px 0}.app-empty>svg{width:36px;height:36px;color:#dfb77d}.app-empty h2{font-size:30px;margin:12px 0}.app-empty h3{font-size:28px;margin:0 0 8px}.app-empty p{color:#c4c7b9;margin-bottom:8px}.venue-filters{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.app-game-row{padding-bottom:24px}.app-game-row .button{margin-top:12px}.app-games>.button{margin-top:20px}.join-note{font-size:14px}.app-mode .dashboard-grid{display:block}.app-mode .dashboard-panel{background:transparent;padding:0;border:0}.app-mode .member-page>.section-top{margin-bottom:20px}.app-mode[data-app-section=armies] .dashboard-panel:not(:nth-child(2)),.app-mode[data-app-section=create] .dashboard-panel:not(:nth-child(3)),.app-mode[data-app-section=profile] .dashboard-panel:not(:nth-child(1)){display:none}.app-mode[data-app-section=armies] #admin-offer-slot,.app-mode[data-app-section=create] #admin-offer-slot,.app-mode[data-app-section=armies] #logout,.app-mode[data-app-section=create] #logout,.app-mode[data-app-section=create] #member-events{display:none}.app-mode .game-day-form{display:block;max-width:660px}.app-mode .army-list small{font-size:14px}.app-mode .admin-offer{margin-bottom:24px}.app-mode .admin-offer p{font-size:14px}.app-mode .app-nav a{justify-content:flex-start;padding-top:4px}.app-mode .app-nav-create{padding-top:0}.app-nav-create small{color:#eed5b0}.app-mode .app-nav a:not(.app-nav-create)>span{height:28px}.app-mode .app-nav{min-height:84px}.app-mode .account-page h1{font-size:44px}.app-mode p{overflow-wrap:anywhere}.app-mode .approval-note{font-size:16px}.app-mode .member-page .section-top p{font-size:14px}
+@media(max-width:700px){.pin-cappuccini{left:20%;top:42%}.pin-franchi{left:80%;top:60%}.app-mode .app-nav-create small{max-width:70px}.app-mode .account-page{gap:20px}.app-mode .army-list li{flex-wrap:wrap;gap:12px}}
+/* Keep the whole atlas and both venue markers visible at every width. */
+.app-map{height:auto;padding-top:144px;padding-bottom:36px}.atlas-art{position:relative;inset:auto;aspect-ratio:3/2}.atlas-art>img{display:block;object-fit:contain}.app-map::after{inset:144px 0 36px;background:linear-gradient(transparent 75%,#171e1a)}.pin-cappuccini{left:18%;top:31%}.pin-franchi{left:84%;top:49%}.map-title{top:18px}.map-switch{top:92px}.map-caption{bottom:12px}.venue-popup{bottom:36px}.app-home-body{padding-top:18px}
+@media(min-width:800px){.app-map{padding-top:144px}.atlas-art{max-height:540px;aspect-ratio:3/2;max-width:810px;margin:auto}.pin-cappuccini{left:18%;top:31%}.pin-franchi{left:84%;top:49%}}
+
+.app-section-heading h2{margin:0}.app-section-heading{align-items:center}.app-mode .button:disabled{opacity:.55;cursor:wait}.app-mode .app-event time{font-size:14px}.app-mode #member-welcome{margin-bottom:0}.app-mode .app-home-body .app-empty{padding:14px 0}.app-mode .app-home-body .app-empty p{margin:8px 0}.app-mode .app-home-body .app-section-heading{margin-bottom:4px}
+
+.app-mode .app-empty-home,
+.app-mode .app-empty-games {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  min-width: 0;
+}
+.app-mode .app-empty-copy { min-width: 0; flex: 1 1 auto; }
+.app-mode .app-empty-home h3,
+.app-mode .app-empty-games h2 { margin: 0 0 8px; }
+.app-mode .app-empty-art {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 12px 12px #060b08a8);
+}
+.app-mode .app-empty-art--compass { width: 112px; height: 88px; }
+.app-mode .app-empty-art--waystone { width: 152px; height: 156px; }
+@media (max-width: 480px) {
+  .app-mode .app-empty-home,
+  .app-mode .app-empty-games { gap: 10px; }
+  .app-mode .app-empty-art--compass { width: 82px; height: 72px; }
+  .app-mode .app-empty-art--waystone { width: 92px; height: 112px; }
+}
+
+/* The guild hall: midnight enamel, brass fittings and a parchment atlas. */
+:root {
+  --paper: #f4e9d2;
+  --muted: #c5c1b8;
+  --copper: #e6bd77;
+  --teal: #9cd4ca;
+  --line: #574b42;
+  --guild-ink: #151820;
+  --guild-wine: #552338;
+  --guild-brass: #937647;
+  --guild-title: Georgia, "Times New Roman", serif;
+}
+
+body, body.app-mode { background-color: var(--guild-ink); }
+body > header, .app-mode > header, body > footer, .app-mode .app-nav {
+  background: linear-gradient(110deg, #312135, #1a1b27 58%, #20282c);
+  border-color: var(--guild-brass);
+}
+.brand > span, h1, h2, .hero-description h3 {
+  font-family: var(--guild-title);
+}
+.intro {
+  isolation: isolate;
+  position: relative;
+  background: radial-gradient(ellipse at 92% 48%, #57413566, transparent 52%),
+    linear-gradient(115deg, #241d2b, #191b26 58%, #24232a);
+}
+.intro h1 {
+  font-size: clamp(3rem, 6.6vw, 6.3rem);
+  text-transform: none;
+  font-weight: 400;
+  line-height: 1.04;
+}
+.intro h1 em, .beginner h2 em { font-style: italic; }
+.intro-copy::before {
+  width: 58px;
+  height: 53px;
+  margin-bottom: 12px;
+  background: url("/decorations/celestial-wayfinder.png") center / contain no-repeat;
+  clip-path: none;
+  box-shadow: none;
+}
+.club-line { color: #dfc693; letter-spacing: .055em; }
+.realm-map {
+  background: #e1cba2;
+  border-color: #957447;
+  box-shadow: inset 0 0 0 3px #4c392c, 12px 18px 32px #09090e88;
+}
+.realm-map figcaption { color: #463425; font-family: var(--guild-title); }
+.realm-map .dot { background: #6b3541; }
+.marquee, .hero-tabs, .app-mode .app-event, .dashboard-panel {
+  background: linear-gradient(120deg, #322632, #20232c);
+  border-color: var(--guild-brass);
+}
+.marquee { color: #edcf98; border-block-style: double; border-block-width: 3px; }
+.hero-tabs button[aria-selected=true] {
+  background: var(--guild-wine);
+  color: #ffdf9d;
+  box-shadow: inset 0 -2px var(--copper);
+}
+.button:not(.secondary) {
+  background: linear-gradient(#efd498, #cca45d);
+  color: #281d16;
+  border-color: #e9c787;
+  box-shadow: inset 0 0 0 2px #68502f55;
+}
+.button:not(.secondary):hover { background: #f6deaa; }
+.beginner { background: linear-gradient(120deg, #322232, #23222a); }
+.app-mode .atlas-art { border-block: 2px solid var(--guild-brass); }
+@media (max-width: 700px) {
+  .intro-copy::before { width: 44px; height: 38px; }
+}
+
+header nav, header .account-link, .button, .text-link, .hero-tabs button,
+#request-form label, #request-form .check, .club-credits { font-size: 1rem; }
+.profile-sources { margin-top: 1.25rem; font-size: 1rem; color: var(--muted); }
+.profile-sources p, .club-credits p { margin: .5rem 0; font-size: inherit; }
+.profile-sources summary, .club-credits summary { cursor: pointer; padding-block: .5rem; }
+.brand small { font-size: .75rem; letter-spacing: .09em; }
+.intro-copy::before { margin-bottom: 1rem; }
+.app-mode .app-nav small { font-size: .8125rem; }
+@media (max-width: 700px) {
+  header nav { flex-wrap: wrap; gap: .25rem 1rem; }
+  header nav a { padding-block: .375rem; }
+  .hero-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-tabs button { width: 100%; flex-direction: row; padding: .75rem .375rem; }
+}
+
+.app-mode .app-map { padding: 0; background: var(--guild-ink); }
+.app-mode .app-map::after { display: none; }
+.app-mode .atlas-heading {
+  margin: 0 auto;
+  max-width: 810px;
+  padding: 1rem 1.25rem;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  text-transform: none;
+}
+.app-mode .venue-popup { position: relative; inset: auto; max-width: 810px; margin: 0 auto; }
+.app-mode .venue-pin span, .app-mode .venue-filters button,
+.app-mode .app-section-heading a, .app-mode .venue-popup p,
+.app-mode .venue-popup .text-link, .app-mode .app-event time,
+.app-mode .join-note, .app-mode .dashboard-panel label { font-size: 1rem; }
+.app-mode .app-nav small { font-size: .875rem; }
+.app-mode .app-home-body > .button { margin-top: 1.25rem; }
+.app-mode[data-app-section="create"] .dashboard-wide > h2,
+.app-mode[data-app-section="create"] .dashboard-wide > h2 + p,
+.app-mode[data-app-section="armies"] .dashboard-panel:nth-child(2) > h2,
+.app-mode[data-app-section="armies"] .dashboard-panel:nth-child(2) > h2 + p { display: none; }
+
+.button::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 1rem;
+  background: currentColor;
+  border: 0;
+  transform: none;
+  opacity: 1;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m3 21 4-4m-2-4 6 6m-4-5L18 3l3-1-1 4L10 17' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.button:has(svg)::before { display: none; }
+.button { gap: .65rem; }
+.home-armies { margin-block: 1.75rem; border-block: 1px solid var(--guild-brass); }
+.web-armies { padding-block: 0; }
+.home-armies summary {
+  display: flex; align-items: center; gap: .8rem; padding: 1.15rem .25rem;
+  cursor: pointer; color: var(--paper); font-weight: 600; list-style: none;
+}
+.home-armies summary::-webkit-details-marker { display: none; }
+.home-armies summary::after { content: "+"; margin-inline-start: auto; }
+.home-armies[open] summary::after { content: "−"; }
+.army-builder { display: grid; gap: 1rem; max-width: 42rem; margin-block: .5rem 1.5rem; }
+.army-builder label { display: grid; gap: .4rem; }
+.army-builder .button { justify-self: start; }
+.army-status:empty { display: none; }
+.army-preview { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); }
+.army-preview img { display: block; width: 100%; height: clamp(10rem, 32vw, 17rem); object-fit: contain; background: #1b1b23; }
+.army-preview img[hidden] { display: none; }
+.army-preview figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .8rem 1rem; align-items: baseline; }
+.army-preview a { color: var(--copper); font-size: .875rem; }
+.game-preview { grid-column: 1 / -1; }
+.roster { overflow-wrap: anywhere; line-height: 1.55; margin-block: .65rem; }
+.roster strong { margin-inline-end: .4rem; }
+.app-game-row, .member-event { gap: 1rem; padding-block: 1rem; }
+.app-mode #app-next-events { margin-block: .75rem 1.5rem; }
+
+.calendar-links { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; margin-block:1rem 1.5rem; }
+.calendar-links a,.match-page .text-link { display:inline-flex; align-items:center; min-height:44px; color:var(--copper); }
+.match-page { max-width:54rem; margin:auto; padding:clamp(1.25rem,5vw,4rem); }
+.match-page h1 { font-size:clamp(2.25rem,6vw,4rem); }
+.match-content { margin-block:1.5rem; }
+.match-content article { padding:1.25rem 0; border-bottom:1px solid var(--line); }
+.match-content article h2 { font-size:1.6rem; }
+.match-content time { color:var(--muted); }
+.match-content button[hidden] { display:none; }
+.match-form,.match-form fieldset,.match-form label { display:grid; gap:.6rem; min-width:0; }
+.match-form { gap:1.25rem; }
+.match-form fieldset { padding:1rem; border:1px solid var(--line); }
+.match-form legend { color:var(--copper); padding-inline:.4rem; }
