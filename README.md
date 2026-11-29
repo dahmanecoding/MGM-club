@@ -18,11 +18,11 @@ La build statica Vite si genera con `pnpm build`.
 - I permessi della console dipendono dal ruolo e dalle capability presenti in `public.staff`; il controllo viene applicato anche da Supabase RLS e dalle funzioni RPC protette.
 - Il link admin compare solo dopo l’accesso di un utente autorizzato. La rotta `#admin` verifica comunque i permessi lato database.
 - Le richieste inviate dal modulo vengono salvate in `public.requests`; il trigger associato le inserisce nella coda `public.email_outbox`.
-- `#glory` apre Path to Glory su sito e app: guida alla campagna narrativa e diario personale ricavato dai risultati già registrati, con filtro per armata, vittorie e pareggi. Usa le tabelle esistenti e non richiede una nuova migrazione.
+- `#glory` apre Path to Glory su sito e app: mappa responsive con i luoghi, i nomi dei soci che li hanno scelti e il diario personale. Una vittoria segnata come Path to Glory permette di scegliere una sola tappa successiva, collegata a quella precedente. Il profilo mostra tutte le tappe e lo stato di ciascuna.
 
 ## Migrazioni Supabase
 
-Le migrazioni si trovano in `supabase/migrations`. `202611200002_live_admin_console.sql` abilita l’invio delle richieste, l’elenco/approvazione dei profili, la gestione dei permessi staff e gli aggiornamenti di stato delle richieste. Applica le migrazioni al progetto MGM prima di distribuire il client aggiornato.
+Le migrazioni si trovano in `supabase/migrations`. `202611200002_live_admin_console.sql` abilita l’invio delle richieste, l’elenco/approvazione dei profili, la gestione dei permessi staff e gli aggiornamenti di stato delle richieste. `202611280001_path_to_glory_map.sql` aggiunge i luoghi, le connessioni e le scelte; la funzione SQL valida vittoria, unicità, livello e collegamento anche se il client viene aggirato. `202611280002_glory_claim_members_only.sql` limita la scelta ai soci. Applica le migrazioni al progetto MGM prima di distribuire il client aggiornato.
 
 ## Profili Age of Sigmar
 
