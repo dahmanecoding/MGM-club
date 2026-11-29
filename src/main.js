@@ -3,6 +3,7 @@ import "./overrides.css";
 import "./app.css";
 import { isApp, syncAppShell, appDisplay } from "./pwa.js";
 import { supabase } from "./supabase.js";
+import { gloryLocations, gloryState } from "./glory-path.js";
 
 const armies = ["Cities of Sigmar", "Daughters of Khaine", "Idoneth Deepkin", "Kharadron Overlords", "Khazalite Holds", "Lumineth Realm-lords", "Seraphon", "Stormcast Eternals", "Sylvaneth", "Blades of Khorne", "Disciples of Tzeentch", "Hedonites of Slaanesh", "Helsmiths of Hashut", "Maggotkin of Nurgle", "Skaven", "Slaves to Darkness", "Flesh-eater Courts", "Nighthaunt", "Ossiarch Bonereapers", "Soulblight Gravelords", "Gloomspite Gitz", "Ironjawz", "Kruleboyz", "Ogor Mawtribes", "Sons of Behemat"];
 let currentUser = null;
@@ -69,7 +70,7 @@ function icon(name, className = "") {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.arrow}" /></svg>`;
 }
 
-const resultFields = "id,event_id,player_a,player_b,army_a,army_b,points_a,points_b,winner,game_number,day:game_days(title,venue,starts_at),a:profiles!match_results_player_a_fkey(display_name),b:profiles!match_results_player_b_fkey(display_name)";
+const resultFields = "id,event_id,player_a,player_b,army_a,army_b,points_a,points_b,winner,is_path_to_glory,game_number,day:game_days(title,venue,starts_at),a:profiles!match_results_player_a_fkey(display_name),b:profiles!match_results_player_b_fkey(display_name)";
 const pageSize = 30;
 const dateLabel = value => new Date(value).toLocaleString("it-IT",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Rome"});
 const calendarLinks = `<nav class="calendar-links" aria-label="Giornate e risultati"><a href="#archive">Archivio giornate</a><a href="#my-games">Le mie partite</a></nav>`;
@@ -151,6 +152,7 @@ async function matchPage(route){
   <datalist id="army-options">${options.map(v=>`<option value="${escapeHtml(v)}"></option>`).join("")}</datalist>
   ${side("a",a,match?.army_a,match?.points_a)}${side("b",b,match?.army_b,match?.points_b)}
   <label>Esito<select name="outcome"><option value="score">Calcola dai punti</option><option value="a">Vince ${escapeHtml(a)}</option><option value="b">Vince ${escapeHtml(b)}</option><option value="draw">Pareggio</option></select></label>
+  <label class="check"><input type="checkbox" name="is_path_to_glory" ${match?.is_path_to_glory ? "checked" : ""}> Partita Path to Glory — una vittoria apre la scelta di un luogo sulla mappa</label>
   <button class="button">Salva risultato</button><p role="status"></p></form>`;
   const form=content.querySelector("form");
   if(match)form.elements.outcome.value=match.winner===null?"draw":match.winner===match.player_a?"a":"b";
@@ -161,7 +163,7 @@ async function matchPage(route){
     const first=match?.player_a||currentUser.id,second=match?.player_b||fields.opponent.value;
     const pa=fields.points_a.valueAsNumber,pb=fields.points_b.valueAsNumber;
     const outcome=fields.outcome.value==="score"?(pa===pb?"draw":pa>pb?"a":"b"):fields.outcome.value;
-    const score={army_a:fields.army_a.value.trim(),army_b:fields.army_b.value.trim(),points_a:pa,points_b:pb,winner:outcome==="draw"?null:outcome==="a"?first:second};
+    const score={army_a:fields.army_a.value.trim(),army_b:fields.army_b.value.trim(),points_a:pa,points_b:pb,winner:outcome==="draw"?null:outcome==="a"?first:second,is_path_to_glory:fields.is_path_to_glory.checked};
     if(!score.army_a || !score.army_b){status.textContent="Inserisci entrambe le armate.";return;}
     button.disabled=true;
     const table=supabase.from("match_results");
@@ -170,7 +172,7 @@ async function matchPage(route){
     if(!panel.isConnected)return;
     button.disabled=false;
     if(result.error){status.textContent=result.error.code==="23505"?"Partita già registrata. Apri Le mie partite per correggerla, oppure usa il numero successivo per una rivincita.":"Salvataggio non riuscito. Verifica l’accesso e riprova.";return;}
-    location.hash="my-games";
+    location.hash=score.is_path_to_glory && score.winner===currentUser.id ? "glory" : "my-games";
   };
 }
 
@@ -366,32 +368,89 @@ async function renderGloryPage() {
   footer.hidden = isApp();
   main.innerHTML = `<section class="glory-page">
     <a class="text-link" href="#home">← Torna alla mappa</a>
-    <div class="glory-heading"><div><p class="eyebrow">La tua campagna narrativa</p><h1>Path to Glory</h1><p>Ogni battaglia aggiunge un capitolo alla storia della tua armata. Parti da una fazione, trova una giornata di gioco e conserva i risultati qui.</p></div><img src="/decorations/ancient-waystone.png" alt="" loading="lazy" decoding="async" /></div>
-    <ol class="glory-steps">
-      <li><span>01</span><h2>Raduna l’armata</h2><p>Dalle un nome e scegli la fazione con cui iniziare.</p><a href="#${isApp() ? "armies" : "new-army"}">Le tue armate ${icon("arrow")}</a></li>
-      <li><span>02</span><h2>Gioca al club</h2><p>Partecipa a una giornata a Cappuccini o Franchi.</p><a href="#games">Trova una giornata ${icon("arrow")}</a></li>
-      <li><span>03</span><h2>Scrivi la cronaca</h2><p>Registra risultato, avversario e armata dopo la partita.</p><a href="#my-games">Le mie partite ${icon("arrow")}</a></li>
-    </ol>
+    <div class="glory-heading"><div><p class="eyebrow">Le Terre Morenti</p><h1>Path to Glory</h1><p>Vinci una partita Path to Glory, poi scegli il prossimo luogo collegato. Ogni vittoria ti fa avanzare di un livello.</p></div><img src="/decorations/ancient-waystone.png" alt="" loading="lazy" decoding="async" /></div>
+    <div class="glory-map-frame"><picture><source media="(max-width: 700px)" srcset="/glory/terre-morenti-mobile.webp"><img src="/glory/terre-morenti-desktop.webp" alt="Mappa fantasy delle Terre Morenti con dodici luoghi collegati da sentieri ramificati" decoding="async"></picture>
+      ${gloryLocations.map(place => `<button class="glory-pin" type="button" data-place="${place.id}" aria-label="${escapeHtml(place.name)}" aria-controls="glory-place-detail" aria-pressed="false" style="--dx:${place.desktop[0]}%;--dy:${place.desktop[1]}%;--mx:${place.mobile[0]}%;--my:${place.mobile[1]}%"><span aria-hidden="true"></span></button>`).join("")}
+    </div>
+    <div id="glory-place-detail" class="glory-place-detail" aria-live="polite"><p>Seleziona un luogo sulla mappa per scoprirne il nome e vedere chi lo ha scelto.</p></div>
     <div class="glory-journal"><div class="section-top"><div><p class="eyebrow">Le tue cronache</p><h2>Diario delle battaglie</h2></div></div><div id="glory-content" aria-live="polite"></div></div>
   </section>`;
   const content = main.querySelector("#glory-content");
+  const detail = main.querySelector("#glory-place-detail");
+  const [playersResponse, choicesResponse] = await Promise.all([
+    supabase.rpc("glory_map_players"),
+    currentUser ? supabase.from("glory_choices").select("location_id,tier,match_id").order("tier") : Promise.resolve({data:[],error:null}),
+  ]);
+  if (token !== appRenderToken || !detail.isConnected) return;
+  const mapError = playersResponse.error || choicesResponse.error;
+  let choices = choicesResponse.data || [];
+  let players = playersResponse.data || [];
+  const results = [];
+  if (currentUser) {
+    for (let offset = 0; ; offset += 100) {
+      const { data, error } = await supabase.from("match_results")
+        .select("id,player_a,player_b,army_a,army_b,points_a,points_b,winner,is_path_to_glory,day:game_days(title,venue,starts_at)")
+        .order("created_at", { ascending: false }).order("id").range(offset, offset + 99);
+      if (token !== appRenderToken || !content.isConnected) return;
+      if (error) { content.innerHTML = '<p role="alert">Non riesco a caricare il diario. Controlla la connessione e riapri questa pagina.</p>'; return; }
+      results.push(...data);
+      if (data.length < 100) break;
+    }
+  }
+  const pins = [...main.querySelectorAll(".glory-pin")];
+  const usedWins = new Set(choices.map(choice => choice.match_id));
+  const hasUnusedWin = results.some(row => row.winner === currentUser?.id && row.is_path_to_glory && !usedWins.has(row.id));
+  let activePlace = hasUnusedWin ? gloryState(gloryLocations, choices).find(place => place.status === "available")?.id : null;
+  function paintMap() {
+    const state = gloryState(gloryLocations, choices);
+    pins.forEach(pin => {
+      const place = state.find(item => item.id === pin.dataset.place);
+      pin.dataset.status = place.status;
+      pin.setAttribute("aria-label", `${place.name} — ${{chosen:"scelto",available:"prossima tappa",locked:"bloccato"}[place.status]}`);
+      pin.setAttribute("aria-pressed", String(activePlace === place.id));
+    });
+    if (!activePlace) return;
+    const place = state.find(item => item.id === activePlace);
+    const names = players.filter(row => row.location_id === place.id).map(row => escapeHtml(row.display_name));
+    const used = new Set(choices.map(choice => choice.match_id));
+    const wins = results.filter(row => row.winner === currentUser?.id && row.is_path_to_glory && !used.has(row.id));
+    const selector = wins.length > 1 ? `<label>Vittoria da usare<select id="glory-win">${wins.map(row => `<option value="${row.id}">${escapeHtml(row.day?.title || "Partita Path to Glory")} · ${row.day?.starts_at ? escapeHtml(dateLabel(row.day.starts_at)) : "Vittoria"}</option>`).join("")}</select></label>` : "";
+    const action = mapError ? '<p role="alert">Il percorso non è disponibile. Riprova quando la connessione torna attiva.</p>'
+      : !currentUser ? '<a class="text-link" href="#account" data-glory-login>Accedi per iniziare il tuo percorso</a>'
+      : place.status === "chosen" ? '<p class="glory-state">Luogo già scelto nel tuo percorso.</p>'
+      : place.status === "locked" ? '<p class="glory-state">Luogo bloccato: prosegui dal luogo collegato del livello precedente.</p>'
+      : !wins.length ? '<p class="glory-state">Percorso aperto: registra una vittoria Path to Glory per scegliere questo luogo.</p><a class="text-link" href="#my-games">Vedi le tue partite</a>'
+      : `${selector}<button class="button" type="button" id="glory-claim">Scegli questo luogo ${icon("arrow")}</button><p id="glory-claim-status" role="status"></p>`;
+    detail.innerHTML = `<div><p class="eyebrow">Tappa ${place.tier + 1} di 6</p><h2>${escapeHtml(place.name)}</h2><p><strong>Hanno scelto questo luogo:</strong> ${names.length ? names.join(", ") : "Ancora nessuno"}</p></div><div class="glory-place-action">${action}</div>`;
+    detail.querySelector("[data-glory-login]")?.addEventListener("click", () => { matchReturnRoute = "glory"; });
+    detail.querySelector("#glory-claim")?.addEventListener("click", async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      const matchId = detail.querySelector("#glory-win")?.value || wins[0].id;
+      const { error } = await supabase.rpc("claim_glory_location", {p_location_id:place.id,p_match_id:matchId});
+      if (!detail.isConnected) return;
+      if (error) { button.disabled = false; detail.querySelector("#glory-claim-status").textContent = error.message; return; }
+      const [updated, participants] = await Promise.all([
+        supabase.from("glory_choices").select("location_id,tier,match_id").order("tier"),
+        supabase.rpc("glory_map_players"),
+      ]);
+      if (!detail.isConnected) return;
+      if (updated.error || participants.error) { detail.textContent = "Scelta salvata. Riapri la mappa per aggiornare il percorso."; return; }
+      choices = updated.data;
+      players = participants.data;
+      paintMap();
+    });
+  }
+  pins.forEach(pin => pin.addEventListener("click", () => { activePlace = pin.dataset.place; paintMap(); if (matchMedia("(max-width: 700px)").matches) detail.scrollIntoView({behavior:"smooth",block:"nearest"}); }));
+  if (mapError) detail.innerHTML = '<p role="alert">Non riesco a caricare il percorso in questo momento.</p>';
+  else paintMap();
   if (!currentUser) {
-    content.innerHTML = `<p>Accedi per vedere le tue armate e i risultati delle partite registrate.</p><a class="button" data-glory-login href="#account">Accedi all’area soci ${icon("arrow")}</a>`;
+    content.innerHTML = '<p>Accedi per vedere le tue partite e i luoghi scelti.</p><a class="button" data-glory-login href="#account">Accedi all’area soci</a>';
     content.querySelector("[data-glory-login]").onclick = () => { matchReturnRoute = "glory"; };
     return;
   }
-  const results = [];
-  for (let offset = 0; ; offset += 100) {
-    const { data, error } = await supabase.from("match_results")
-      .select("id,player_a,player_b,army_a,army_b,points_a,points_b,winner,day:game_days(title,venue,starts_at)")
-      .order("created_at", { ascending: false }).order("id").range(offset, offset + 99);
-    if (token !== appRenderToken || !content.isConnected) return;
-    if (error) { content.innerHTML = '<p role="alert">Non riesco a caricare il diario. Controlla la connessione e riapri questa pagina.</p>'; return; }
-    results.push(...data);
-    if (data.length < 100) break;
-  }
   if (!results.length) {
-    content.innerHTML = `<p>Non hai ancora registrato battaglie. Dopo una giornata di gioco potrai aggiungere qui il primo risultato.</p><a class="button secondary" href="#games">Vedi le giornate ${icon("arrow")}</a>`;
+    content.innerHTML = `<p>Non hai ancora registrato battaglie. Partecipa a una giornata, registra una partita Path to Glory e scegli il primo luogo dopo una vittoria.</p><a class="button secondary" href="#games">Vedi le giornate ${icon("arrow")}</a>`;
     return;
   }
   const armiesUsed = [...new Set(results.map(row => row.player_a === currentUser.id ? row.army_a : row.army_b))].sort((a,b) => a.localeCompare(b,"it"));
@@ -409,7 +468,7 @@ async function renderGloryPage() {
       const ownPoints = first ? row.points_a : row.points_b;
       const otherPoints = first ? row.points_b : row.points_a;
       const outcome = row.winner === null ? "Pareggio" : row.winner === currentUser.id ? "Vittoria" : "Sconfitta";
-      return `<article class="glory-battle"><div><time>${row.day?.starts_at ? escapeHtml(dateLabel(row.day.starts_at)) : "Data non disponibile"}</time><h3>${escapeHtml(mine)} <span>contro ${escapeHtml(opponent)}</span></h3><p>${escapeHtml(row.day?.venue || "MGM")} · ${ownPoints} a ${otherPoints} punti</p></div><div><strong>${outcome}</strong><a class="text-link" href="#edit-match/${row.id}">Apri risultato</a></div></article>`;
+      return `<article class="glory-battle"><div><time>${row.day?.starts_at ? escapeHtml(dateLabel(row.day.starts_at)) : "Data non disponibile"}</time><h3>${escapeHtml(mine)} <span>contro ${escapeHtml(opponent)}</span></h3><p>${escapeHtml(row.day?.venue || "MGM")} · ${ownPoints} a ${otherPoints} punti${row.is_path_to_glory ? " · Path to Glory" : ""}</p></div><div><strong>${outcome}</strong><a class="text-link" href="#edit-match/${row.id}">Apri risultato</a></div></article>`;
     }).join("")}</div>`;
   };
   content.querySelector("#glory-army").addEventListener("change", paint);
@@ -492,9 +551,21 @@ async function renderMemberDashboard(appSection = null) {
     <article class="dashboard-panel"><h2>Impostazioni account</h2><form id="profile-form"><label>Nome nel club<input name="display_name" required maxlength="80" value="${escapeHtml(displayName)}" /></label>${staff?.role === "admin" ? `<label>Titolo decorativo<select name="decorative_role">${["Viandante","Custode dei dadi","Pittore dei reami","Stratega","Veterano del tavolo"].map(role => `<option ${profile.decorative_role === role ? "selected" : ""}>${role}</option>`).join("")}</select></label>` : ""}<button class="button">Salva impostazioni</button><p id="profile-status" role="status"></p></form></article>
     <article class="dashboard-panel"><h2>Le tue armate</h2><p>Le armate salvate restano associate al tuo account.</p><ul id="army-list" class="army-list">${memberArmies.length ? memberArmies.map(army => `<li><span><strong>${escapeHtml(army.army_name)}</strong><small>${escapeHtml(army.faction)}</small></span><button class="text-link" type="button" data-remove-army="${army.id}">Rimuovi</button></li>`).join("") : "<li>Ancora nessuna armata salvata.</li>"}</ul>${armyForm()}</article>
     <article class="dashboard-panel dashboard-wide"><h2>Proponi una giornata</h2><p>Scegli quando, dove e quale armata porterai. Gli altri soci possono unirsi alla partita.</p>${profile.approved || canManage(staff, "events") ? `<form id="game-day-form" class="game-day-form"><label>Quando<input name="starts_at" type="datetime-local" required /></label><label>Sede<select name="venue"><option>Cappuccini</option><option>Franchi</option></select></label><label>Armata che giocherai<select name="army">${armies.map(army => `<option>${army}</option>`).join("")}</select></label><figure class="army-preview game-preview"></figure><label>Nota (facoltativa)<input name="description" maxlength="240" placeholder="Es. partita introduttiva, 1000 punti…" /></label><button class="button">Crea giornata</button><p id="game-day-status" role="status"></p></form>` : `<p class="approval-note">La creazione e la partecipazione si attivano quando il club approva il tuo account.</p>`}<div id="member-events"><p>Caricamento giornate…</p></div></article>
+    <article class="dashboard-panel dashboard-wide glory-profile"><h2>Il tuo Path to Glory</h2><p>Vedi tutti i luoghi del percorso e le tappe che hai raggiunto.</p><div id="profile-glory-path" aria-live="polite">Caricamento percorso…</div><a class="button secondary" href="#glory">Apri la mappa ${icon("arrow")}</a></article>
     </div>`;
   bindDashboard(profile, staff);
+  loadGloryProfile();
   await loadMemberEvents(profile.approved);
+}
+
+async function loadGloryProfile() {
+  const target = main.querySelector("#profile-glory-path");
+  if (!target || !currentUser) return;
+  const {data, error} = await supabase.from("glory_choices").select("location_id,tier").order("tier");
+  if (!target.isConnected) return;
+  if (error) { target.innerHTML = '<p role="alert">Non riesco a caricare il percorso.</p>'; return; }
+  const labels = {chosen:"Scelto",available:"Prossima tappa",locked:"Bloccato"};
+  target.innerHTML = `<ol class="glory-profile-list">${gloryState(gloryLocations,data).map(place => `<li data-status="${place.status}"><span>${escapeHtml(place.name)}</span><small>${labels[place.status]}</small></li>`).join("")}</ol>`;
 }
 
 function escapeHtml(value = "") { return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]); }
@@ -655,7 +726,7 @@ async function renderAdminPanel(panel, staff = currentStaff) {
 }
 
 function renderPrivacy() {
-  main.innerHTML = `<section class="reading"><h1>I tuoi dati, con chiarezza.</h1><p>L’area soci usa Supabase per autenticazione e funzioni del club. I dati di profilo, armate, giornate e partecipazioni sono salvati per offrire queste funzioni.</p><h2>Account e profilo</h2><p>Email e credenziali sono gestite da Supabase Auth. Il profilo conserva il nome nel club. Solo gli amministratori possono scegliere un titolo.</p><h2>Armate e giornate</h2><p>Le armate sono visibili solo al rispettivo account. Le giornate di gioco e le adesioni sono condivise con i soci per coordinare le partite.</p><h2>Contatti</h2><p>Per informazioni: <a href="mailto:info@mgmfaenza.com">info@mgmfaenza.com</a>.</p><a class="button secondary" href="#home">Torna al sito</a></section>`;
+  main.innerHTML = `<section class="reading"><h1>I tuoi dati, con chiarezza.</h1><p>L’area soci usa Supabase per autenticazione e funzioni del club. I dati di profilo, armate, giornate e partecipazioni sono salvati per offrire queste funzioni.</p><h2>Account e profilo</h2><p>Email e credenziali sono gestite da Supabase Auth. Il profilo conserva il nome nel club. Solo gli amministratori possono scegliere un titolo.</p><h2>Armate e giornate</h2><p>Le armate sono visibili solo al rispettivo account. Le giornate di gioco e le adesioni sono condivise con i soci per coordinare le partite. Se scegli un luogo in Path to Glory, il tuo nome nel club appare sulla mappa accanto a quel luogo; i risultati delle partite restano nell’area soci.</p><h2>Contatti</h2><p>Per informazioni: <a href="mailto:info@mgmfaenza.com">info@mgmfaenza.com</a>.</p><a class="button secondary" href="#home">Torna al sito</a></section>`;
   renderedView = "privacy";
 }
 

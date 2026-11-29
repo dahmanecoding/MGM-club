@@ -210,6 +210,34 @@ header nav, header .account-link, .button, .text-link, .hero-tabs button,
 .glory-heading h1 { font-size:clamp(3rem,7vw,5.75rem); text-transform:none; font-weight:400; }
 .glory-heading p:not(.eyebrow) { font-size:1.1rem; max-width:55ch; }
 .glory-heading img { width:100%; max-height:16rem; object-fit:contain; }
+.glory-map-frame { position:relative; width:100%; margin:2rem 0 0; isolation:isolate; border:1px solid var(--guild-brass); background:#1d2522; box-shadow:0 18px 45px #0007; }
+.glory-map-frame picture,.glory-map-frame img { display:block; width:100%; }
+.glory-map-frame img { aspect-ratio:4/3; height:auto; }
+.glory-pin { position:absolute; z-index:1; left:var(--dx); top:var(--dy); transform:translate(-50%,-50%); display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:transparent; color:#fff4ce; cursor:pointer; touch-action:manipulation; }
+.glory-pin span { display:grid; place-items:center; width:27px; height:27px; border:2px solid #f9df96; border-radius:50%; background:#1e2327c9; box-shadow:0 0 0 2px #171a1d9c,0 0 13px #f2c368a3; }
+.glory-pin span::after { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 9px currentColor; }
+.glory-pin[data-status=chosen] { color:#a2e7aa; }
+.glory-pin[data-status=chosen] span { border-color:#a2e7aa; box-shadow:0 0 0 2px #171a1d9c,0 0 15px #74e9a0; }
+.glory-pin[data-status=locked] { color:#d6c5a2; opacity:.76; }
+.glory-pin[data-status=locked] span { border-color:#d6c5a2; box-shadow:0 0 0 2px #171a1d9c; }
+.glory-pin[aria-pressed=true],.glory-pin:focus-visible { outline:3px solid #fff6ca; outline-offset:0; opacity:1; }
+.glory-place-detail { display:grid; grid-template-columns:1fr minmax(15rem,23rem); gap:1.5rem; align-items:center; min-height:8rem; padding:1.5rem; margin-bottom:2.5rem; border:1px solid var(--guild-brass); border-top:0; background:linear-gradient(120deg,#332736,#20242a); }
+.glory-place-detail h2 { font-size:clamp(1.65rem,3vw,2.3rem); margin:.2rem 0 .75rem; }
+.glory-place-detail p { margin:.4rem 0; }
+.glory-place-action { display:grid; gap:.6rem; justify-items:start; }
+.glory-place-action .button { text-align:left; }
+.glory-place-action label { width:100%; }
+.glory-place-action select { display:block; width:100%; margin-top:.35rem; }
+.glory-state { color:var(--muted); }
+.glory-profile-list { list-style:none; margin:1rem 0 1.5rem; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+.glory-profile-list li { display:flex; justify-content:space-between; align-items:center; gap:.75rem; min-width:0; padding:.7rem .9rem; border:1px solid var(--line); background:#25262e; }
+.glory-profile-list li span { overflow-wrap:anywhere; }
+.glory-profile-list small { white-space:nowrap; color:var(--muted); }
+.glory-profile-list [data-status=chosen] { border-color:#79b58b; }
+.glory-profile-list [data-status=chosen] small { color:#a2e7aa; }
+.glory-profile-list [data-status=available] { border-color:var(--guild-brass); }
+.glory-profile-list [data-status=available] small { color:var(--copper); }
+.app-mode[data-app-section=profile] .dashboard-panel.glory-profile { display:block; margin-top:1.5rem; }
 .glory-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; list-style:none; margin:2rem 0 4rem; padding:0; }
 .glory-steps li { min-width:0; padding:1.5rem; background:linear-gradient(135deg,#322632,#20232c); border:1px solid var(--guild-brass); }
 .glory-steps li>span { color:var(--copper); font-family:var(--display); font-size:1.65rem; }
@@ -244,6 +272,12 @@ header nav, header .account-link, .button, .text-link, .hero-tabs button,
   .glory-teaser img { width:8rem; max-height:8rem; }
   .glory-heading { grid-template-columns:1fr 7rem; gap:.5rem; }
   .glory-heading img { max-height:9rem; }
+  .glory-map-frame { margin-top:1.2rem; }
+  .glory-map-frame img { aspect-ratio:4/5; }
+  .glory-pin { left:var(--mx); top:var(--my); }
+  .glory-pin span { width:23px; height:23px; }
+  .glory-place-detail { grid-template-columns:1fr; padding:1rem; gap:.5rem; }
+  .glory-profile-list { grid-template-columns:1fr; }
   .glory-steps { grid-template-columns:1fr; margin-bottom:2.5rem; }
   .glory-steps p { min-height:0; }
   .glory-battle { align-items:flex-start; flex-direction:column; gap:.25rem; }
