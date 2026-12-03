@@ -174,12 +174,6 @@ header nav, header .account-link, .button, .text-link, .hero-tabs button,
 .army-builder label { display: grid; gap: .4rem; }
 .army-builder .button { justify-self: start; }
 .army-status:empty { display: none; }
-.army-preview { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); }
-.army-preview img { display: block; width: 100%; height: clamp(10rem, 32vw, 17rem); object-fit: contain; background: #1b1b23; }
-.army-preview img[hidden] { display: none; }
-.army-preview figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .8rem 1rem; align-items: baseline; }
-.army-preview a { color: var(--copper); font-size: .875rem; }
-.game-preview { grid-column: 1 / -1; }
 .roster { overflow-wrap: anywhere; line-height: 1.55; margin-block: .65rem; }
 .roster strong { margin-inline-end: .4rem; }
 .app-game-row, .member-event { gap: 1rem; padding-block: 1rem; }
