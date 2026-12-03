@@ -91,3 +91,6 @@ main > .mh-page, .app-mode main > .mh-page {
   .mh-ability .mh-chip{max-width:73px}
   .mh-card-section{padding-inline:12px}
 }
+
+/* Keep narrow-phone rendering inside the page without clipping vertically. */
+main > .mh-page, .app-mode main > .mh-page { overflow-x:clip; }
