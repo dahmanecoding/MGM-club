@@ -154,10 +154,10 @@ export async function renderCustomHeroes({main,user,supabase,factions,route,prof
   const hero=heroResult.data, armies=armyResult.data || [];
   const findArmy = id => armies.find(a=>a.id===id);
   if(route.mode === "view") {
-    ready(`<div class="mh-tabletop">${warscrollCard(hero,findArmy(hero.army_id)?.army_name)}<div class="mh-actions"><a class="button" href="#table/hero/${esc(hero.id)}">Apri segnapunti</a><a class="button secondary" href="${urlFor(hero.id,"/edit")}">Modifica warscroll</a><button type="button" class="text-link" data-delete>Elimina eroe</button></div><p class="mh-message" role="status"></p></div>`);
+    ready(`<div class="mh-tabletop">${warscrollCard(hero,findArmy(hero.army_id)?.army_name)}<div class="mh-actions"><a class="button" href="#table/hero/${esc(hero.id)}">Apri segnapunti</a><a class="button secondary" href="#hero-diary/${esc(hero.id)}">Diario dell’eroe</a><a class="button secondary" href="${urlFor(hero.id,"/edit")}">Modifica warscroll</a><button type="button" class="text-link" data-delete>Elimina eroe</button></div><p class="mh-message" role="status"></p></div>`);
     const button=content.querySelector("[data-delete]");
     button.onclick=async()=>{
-      if(!window.confirm("Eliminare questo eroe e il suo warscroll?"))return;
+      if(!window.confirm("Eliminare questo eroe, il suo warscroll e gli appunti del suo diario?"))return;
       button.disabled=true;
       const {data,error}=await supabase.from("custom_heroes").delete().eq("id",hero.id).eq("user_id",user.id).select("id").maybeSingle();
       if(!panel.isConnected)return;
