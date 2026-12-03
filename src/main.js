@@ -8,6 +8,8 @@ import { parseHeroRoute, renderCustomHeroes } from "./custom-heroes.js";
 import "./custom-heroes.css";
 import { parseTableRoute, renderTabletopMatch, tableReportDraft, totalTableScores, clearReportedTableDraft } from "./tabletop-match.js";
 import "./tabletop-match.css";
+import { chronicleMessage, readChronicle, chronicleReportFields, bindChronicleReport, reportChroniclePayload, mountChronicleFeed, mountChronicleInbox } from "./campaign-chronicle.js";
+import "./campaign-chronicle.css";
 
 const armies = ["Cities of Sigmar", "Daughters of Khaine", "Idoneth Deepkin", "Kharadron Overlords", "Khazalite Holds", "Lumineth Realm-lords", "Seraphon", "Stormcast Eternals", "Sylvaneth", "Blades of Khorne", "Disciples of Tzeentch", "Hedonites of Slaanesh", "Helsmiths of Hashut", "Maggotkin of Nurgle", "Skaven", "Slaves to Darkness", "Flesh-eater Courts", "Nighthaunt", "Ossiarch Bonereapers", "Soulblight Gravelords", "Gloomspite Gitz", "Ironjawz", "Kruleboyz", "Ogor Mawtribes", "Sons of Behemat"];
 let currentUser = null;
@@ -102,6 +104,17 @@ async function matchPage(route){
     if(route==="my-games" && !currentUser){matchReturnRoute=route;content.innerHTML='<a class="button" href="#account">Accedi alle tue partite</a>';return;}
     let offset=0;
     content.textContent="";
+    if(route==="my-games"){
+      const inbox=document.createElement("section");
+      inbox.className="cc-inbox";
+      content.append(inbox);
+      const memberId=currentUser.id;
+      supabase.from("profiles").select("approved").eq("id",memberId).maybeSingle().then(({data,error})=>{
+        if(!inbox.isConnected || currentUser?.id!==memberId)return;
+        if(!error && data?.approved)void mountChronicleInbox(inbox,supabase,memberId);
+        else inbox.remove();
+      });
+    }
     const list=document.createElement("div");
     const more=document.createElement("button");
     more.className="button secondary";
@@ -144,13 +157,17 @@ async function matchPage(route){
   if(response.error){content.textContent="Partita non disponibile.";return;}
   const match=editing?response.data:null,day=editing?match.day:response.data;
   if(!editing && (day.cancelled || Date.parse(day.starts_at)>Date.now())){content.textContent="Puoi registrare un risultato dopo l’inizio della giornata.";return;}
-  const [members,saved]=await Promise.all([
+  const [members,saved,profile,chronicleRead]=await Promise.all([
     editing?{data:[]}:supabase.from("profiles").select("id,display_name").eq("approved",true).neq("id",memberId).order("display_name"),
-    supabase.from("member_armies").select("army_name,faction").eq("user_id",memberId)
+    supabase.from("member_armies").select("army_name,faction").eq("user_id",memberId),
+    supabase.from("profiles").select("approved").eq("id",memberId).maybeSingle(),
+    editing ? readChronicle(supabase,id) : {data:null}
   ]);
   if(!panel.isConnected)return;
   if(members.error){content.textContent="Elenco dei soci non disponibile.";return;}
   if(!editing && !members.data.length){content.textContent="Per registrare una partita serve un altro socio approvato.";return;}
+  const entry=chronicleRead.data??null;
+  const canChronicle=!profile.error && profile.data?.approved===true && !chronicleRead.error;
   const options=[...new Set([...(saved.data||[]).map(a=>`${a.army_name} · ${a.faction}`),...armies])];
   const a=match?.a?.display_name||"Tu", b=match?.b?.display_name||"Avversario";
   function side(key,label,army="",points=""){
@@ -164,12 +181,14 @@ async function matchPage(route){
   ${side("a",a,match?.army_a,match?.points_a ?? tableScores?.a)}${side("b",b,match?.army_b,match?.points_b ?? tableScores?.b)}
   <label>Esito<select name="outcome"><option value="score">Calcola dai punti</option><option value="a">Vince ${escapeHtml(a)}</option><option value="b">Vince ${escapeHtml(b)}</option><option value="draw">Pareggio</option></select></label>
   <label class="check"><input type="checkbox" name="is_path_to_glory" ${(match?.is_path_to_glory ?? tableDraft?.glory) ? "checked" : ""}> Partita Path to Glory — una vittoria apre la scelta di un luogo sulla mappa</label>
-  <button class="button">Salva risultato</button><p role="status"></p></form>`;
+  ${canChronicle ? chronicleReportFields(entry) : ""}
+  <button class="button" type="submit">Salva risultato</button><p data-report-status role="status"></p></form>`;
   const form=content.querySelector("form");
+  bindChronicleReport(form,entry);
   if(match)form.elements.outcome.value=match.winner===null?"draw":match.winner===match.player_a?"a":"b";
   form.onsubmit=async event=>{
     event.preventDefault();
-    const fields=form.elements,status=form.querySelector('[role="status"]'),button=form.querySelector("button");
+    const fields=form.elements,status=form.querySelector("[data-report-status]"),button=form.querySelector('button[type="submit"]');
     if(button.disabled || currentUser?.id!==memberId)return;
     const first=match?.player_a||memberId,second=match?.player_b||fields.opponent.value;
     const pa=fields.points_a.valueAsNumber,pb=fields.points_b.valueAsNumber;
@@ -177,13 +196,19 @@ async function matchPage(route){
     const score={army_a:fields.army_a.value.trim(),army_b:fields.army_b.value.trim(),points_a:pa,points_b:pb,winner:outcome==="draw"?null:outcome==="a"?first:second,is_path_to_glory:fields.is_path_to_glory.checked};
     if(!score.army_a || !score.army_b){status.textContent="Inserisci entrambe le armate.";return;}
     button.disabled=true;
+    const chronicle = reportChroniclePayload(form,entry);
     const table=supabase.from("match_results");
-    const result=editing?await table.update(score).eq("id",id).select("id").single():
+    const result=chronicle ? await supabase.rpc("save_chronicle_match",{
+      p_match_id:editing?id:null,p_event_id:editing?null:id,p_opponent:editing?null:second,
+      p_game_number:editing?null:fields.round.valueAsNumber,p_army_a:score.army_a,p_army_b:score.army_b,
+      p_points_a:pa,p_points_b:pb,p_winner:score.winner,p_glory:score.is_path_to_glory,...chronicle
+    }) : editing?await table.update(score).eq("id",id).select("id").single():
       await table.insert({...score,event_id:id,player_a:first,player_b:second,game_number:fields.round.valueAsNumber});
     if(!result.error && tableDraft) clearReportedTableDraft(memberId,tableDraft);
     if(!panel.isConnected)return;
     button.disabled=false;
-    if(result.error){status.textContent=result.error.code==="23505"?"Partita già registrata. Apri Le mie partite per correggerla, oppure usa il numero successivo per una rivincita.":"Salvataggio non riuscito. Verifica l’accesso e riprova.";return;}
+    if(result.error){status.textContent=result.error.code==="23505"?"Partita già registrata. Apri Le mie partite per correggerla, oppure usa il numero successivo per una rivincita.":chronicle ? chronicleMessage(result.error) : "Salvataggio non riuscito. Verifica l’accesso e riprova.";return;}
+    if(chronicle?.p_location_id)notify("Referto salvato. Controlla lo stato della cronaca in Le mie partite.");
     location.hash=score.is_path_to_glory && score.winner===memberId ? "glory" : "my-games";
   };
 }
@@ -385,18 +410,27 @@ async function renderGloryPage() {
       ${gloryLocations.map(place => `<button class="glory-pin" type="button" data-place="${place.id}" aria-label="${escapeHtml(place.name)}" aria-controls="glory-place-detail" aria-pressed="false" style="--dx:${place.desktop[0]}%;--dy:${place.desktop[1]}%;--mx:${place.mobile[0]}%;--my:${place.mobile[1]}%"><span aria-hidden="true"></span></button>`).join("")}
     </div>
     <div id="glory-place-detail" class="glory-place-detail" aria-live="polite"><p>Seleziona un luogo sulla mappa per scoprirne il nome e vedere chi lo ha scelto.</p></div>
+    <section class="cc-club" data-chronicle-club hidden><div class="section-top"><div><p class="eyebrow">Le Terre Morenti</p><h2>Cronache del club</h2></div></div><div data-chronicle-feed></div></section>
     <div class="glory-journal"><div class="section-top"><div><p class="eyebrow">Le tue cronache</p><h2>Diario delle battaglie</h2></div></div><div id="glory-content" aria-live="polite"></div></div>
   </section>`;
   const content = main.querySelector("#glory-content");
   const detail = main.querySelector("#glory-place-detail");
-  const [playersResponse, choicesResponse] = await Promise.all([
+  const userId=currentUser?.id;
+  const [playersResponse, choicesResponse, membership] = await Promise.all([
     supabase.rpc("glory_map_players"),
     currentUser ? supabase.from("glory_choices").select("location_id,tier,match_id").order("tier") : Promise.resolve({data:[],error:null}),
+    userId ? supabase.from("profiles").select("approved").eq("id",userId).maybeSingle() : {data:null},
   ]);
   if (token !== appRenderToken || !detail.isConnected) return;
   const mapError = playersResponse.error || choicesResponse.error;
   let choices = choicesResponse.data || [];
   let players = playersResponse.data || [];
+  const canReadChronicles=membership.data?.approved===true && userId===currentUser?.id;
+  if(canReadChronicles){
+    const club=main.querySelector("[data-chronicle-club]");
+    club.hidden=false;
+    mountChronicleFeed(club.querySelector("[data-chronicle-feed]"),supabase,{mineFilter:true});
+  }
   const results = [];
   if (currentUser) {
     for (let offset = 0; ; offset += 100) {
@@ -433,7 +467,9 @@ async function renderGloryPage() {
       : place.status === "locked" ? '<p class="glory-state">Luogo bloccato: prosegui dal luogo collegato del livello precedente.</p>'
       : !wins.length ? '<p class="glory-state">Percorso aperto: registra una vittoria Path to Glory per scegliere questo luogo.</p><a class="text-link" href="#my-games">Vedi le tue partite</a>'
       : `${selector}<button class="button" type="button" id="glory-claim">Scegli questo luogo ${icon("arrow")}</button><p id="glory-claim-status" role="status"></p>`;
-    detail.innerHTML = `<div><p class="eyebrow">Tappa ${place.tier + 1} di 6</p><h2>${escapeHtml(place.name)}</h2><p><strong>Hanno scelto questo luogo:</strong> ${names.length ? names.join(", ") : "Ancora nessuno"}</p></div><div class="glory-place-action">${action}</div>`;
+    detail.innerHTML = `<div><p class="eyebrow">Tappa ${place.tier + 1} di 6</p><h2>${escapeHtml(place.name)}</h2><p><strong>Hanno scelto questo luogo:</strong> ${names.length ? names.join(", ") : "Ancora nessuno"}</p></div><div class="glory-place-action">${action}</div>${canReadChronicles ? '<section class="cc-location"><h3>Battaglie giocate qui</h3><div data-place-battles></div></section>' : ""}`;
+    const battles=detail.querySelector("[data-place-battles]");
+    if(battles)mountChronicleFeed(battles,supabase,{locationId:place.id});
     detail.querySelector("[data-glory-login]")?.addEventListener("click", () => { matchReturnRoute = "glory"; });
     detail.querySelector("#glory-claim")?.addEventListener("click", async event => {
       const button = event.currentTarget;
@@ -738,7 +774,7 @@ async function renderAdminPanel(panel, staff = currentStaff) {
 }
 
 function renderPrivacy() {
-  main.innerHTML = `<section class="reading"><h1>I tuoi dati, con chiarezza.</h1><p>L’area soci usa Supabase per autenticazione e funzioni del club. I dati di profilo, armate, giornate e partecipazioni sono salvati per offrire queste funzioni.</p><h2>Account e profilo</h2><p>Email e credenziali sono gestite da Supabase Auth. Il profilo conserva il nome nel club. Solo gli amministratori possono scegliere un titolo.</p><h2>Armate e giornate</h2><p>Le armate sono visibili solo al rispettivo account. Le giornate di gioco e le adesioni sono condivise con i soci per coordinare le partite. Se scegli un luogo in Path to Glory, il tuo nome nel club appare sulla mappa accanto a quel luogo; i risultati delle partite restano nell’area soci.</p><h2>Contatti</h2><p>Per informazioni: <a href="mailto:info@mgmfaenza.com">info@mgmfaenza.com</a>.</p><a class="button secondary" href="#home">Torna al sito</a></section>`;
+  main.innerHTML = `<section class="reading"><h1>I tuoi dati, con chiarezza.</h1><p>L’area soci usa Supabase per autenticazione e funzioni del club. I dati di profilo, armate, giornate e partecipazioni sono salvati per offrire queste funzioni.</p><h2>Account e profilo</h2><p>Email e credenziali sono gestite da Supabase Auth. Il profilo conserva il nome nel club. Solo gli amministratori possono scegliere un titolo.</p><h2>Armate e giornate</h2><p>Le armate sono visibili solo al rispettivo account. Le giornate di gioco e le adesioni sono condivise con i soci per coordinare le partite. Se scegli un luogo in Path to Glory, il tuo nome nel club appare sulla mappa accanto a quel luogo; i risultati delle partite restano nell’area soci. Le cronache confermate da entrambi i giocatori sono visibili ai soci approvati; le richieste di correzione restano riservate ai giocatori.</p><h2>Contatti</h2><p>Per informazioni: <a href="mailto:info@mgmfaenza.com">info@mgmfaenza.com</a>.</p><a class="button secondary" href="#home">Torna al sito</a></section>`;
   renderedView = "privacy";
 }
 
@@ -893,12 +929,18 @@ supabase.auth.getSession().then(({ data }) => {
   renderForHash();
 });
 supabase.auth.onAuthStateChange((event, session) => {
+  const previousMember = currentUser?.id;
   currentUser = session?.user || null;
   if (!currentUser) { currentStaff = null; staffAccessError = null; }
   else loadCurrentStaff();
   if (event === "PASSWORD_RECOVERY") location.hash = "reset";
   else if (["#dashboard", "#account", "#admin"].includes(location.hash)) renderForHash();
-  else if (event === "SIGNED_OUT" && (parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)))) renderForHash();
+  else if (previousMember !== currentUser?.id &&
+    (["#glory","#my-games"].includes(location.hash) || /^#(?:report|edit-match)\//.test(location.hash) ||
+      parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)))) {
+    renderedView="";
+    queueMicrotask(renderForHash);
+  }
 });
 
 const appNav = document.createElement("nav");
