@@ -1,4 +1,3 @@
-import { factionHeroes } from "./faction-heroes.js";
 import "./overrides.css";
 import "./app.css";
 import { isApp, syncAppShell, appDisplay } from "./pwa.js";
@@ -355,7 +354,6 @@ let armyDraft = null;
 function armyForm() {
   const draft = armyDraft || { name: "", faction: armies[0] };
   return `<form class="army-builder"><label>Fazione<select name="faction">${armies.map(army => `<option ${army === draft.faction ? "selected" : ""}>${escapeHtml(army)}</option>`).join("")}</select></label>
-    <figure class="army-preview"></figure>
     <label>Nome dell’armata<input name="army_name" required maxlength="80" value="${escapeHtml(draft.name)}" /></label>
     <button class="button" type="submit">${icon("banner")} Salva armata</button>
     <p role="status" class="army-status"></p></form>`;
@@ -365,22 +363,10 @@ function homeArmyPanel() {
   return `<details class="home-armies" id="new-army" ${armyDraft ? "open" : ""}><summary>${icon("banner")} Crea una nuova armata</summary>${armyForm()}</details>`;
 }
 
-function paintArmyPreview(figure, faction) {
-    const hero = factionHeroes[faction];
-    
-    figure.innerHTML = `<img src="${hero.image}" alt="${escapeHtml(hero.name)}" loading="lazy" decoding="async"><figcaption><strong>${escapeHtml(hero.name)}</strong><a href="${hero.source}" target="_blank" rel="noopener noreferrer">Warhammer Community ↗</a></figcaption>`;
-    figure.querySelector("img").onerror = event => { event.currentTarget.hidden = true; };
-}
-
 function bindArmyForm(root) {
   const form = root.querySelector(".army-builder");
   if (!form) return;
   const select = form.elements.faction;
-  function preview() {
-    paintArmyPreview(form.querySelector(".army-preview"), select.value);
-  }
-  select.addEventListener("change", preview);
-  preview();
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const name = form.elements.army_name.value.trim();
@@ -629,7 +615,7 @@ async function renderMemberDashboard(appSection = null) {
   document.querySelector("#member-dashboard").innerHTML = `<div class="dashboard-grid">
     <article class="dashboard-panel"><h2>Impostazioni account</h2><form id="profile-form"><label>Nome nel club<input name="display_name" required maxlength="80" value="${escapeHtml(displayName)}" /></label>${staff?.role === "admin" ? `<label>Titolo decorativo<select name="decorative_role">${["Viandante","Custode dei dadi","Pittore dei reami","Stratega","Veterano del tavolo"].map(role => `<option ${profile.decorative_role === role ? "selected" : ""}>${role}</option>`).join("")}</select></label>` : ""}<button class="button">Salva impostazioni</button><p id="profile-status" role="status"></p></form></article>
     <article class="dashboard-panel"><h2>Le tue armate</h2><p>Le armate salvate restano associate al tuo account.</p><ul id="army-list" class="army-list">${memberArmies.length ? memberArmies.map(army => `<li><span><strong>${escapeHtml(army.army_name)}</strong><small>${escapeHtml(army.faction)}</small></span><button class="text-link" type="button" data-remove-army="${army.id}">Rimuovi</button></li>`).join("") : "<li>Ancora nessuna armata salvata.</li>"}</ul>${armyForm()}</article>
-    <article class="dashboard-panel dashboard-wide"><h2>Proponi una giornata</h2><p>Scegli quando, dove e quale armata porterai. Gli altri soci possono unirsi alla partita.</p>${profile.approved || canManage(staff, "events") ? `<form id="game-day-form" class="game-day-form"><label>Quando<input name="starts_at" type="datetime-local" required /></label><label>Sede<select name="venue"><option>Cappuccini</option><option>Franchi</option></select></label><label>Armata che giocherai<select name="army">${armies.map(army => `<option>${army}</option>`).join("")}</select></label><figure class="army-preview game-preview"></figure><label>Nota (facoltativa)<input name="description" maxlength="240" placeholder="Es. partita introduttiva, 1000 punti…" /></label><button class="button">Crea giornata</button><p id="game-day-status" role="status"></p></form>` : `<p class="approval-note">La creazione e la partecipazione si attivano quando il club approva il tuo account.</p>`}<div id="member-events"><p>Caricamento giornate…</p></div></article>
+    <article class="dashboard-panel dashboard-wide"><h2>Proponi una giornata</h2><p>Scegli quando, dove e quale armata porterai. Gli altri soci possono unirsi alla partita.</p>${profile.approved || canManage(staff, "events") ? `<form id="game-day-form" class="game-day-form"><label>Quando<input name="starts_at" type="datetime-local" required /></label><label>Sede<select name="venue"><option>Cappuccini</option><option>Franchi</option></select></label><label>Armata che giocherai<select name="army">${armies.map(army => `<option>${army}</option>`).join("")}</select></label><label>Nota (facoltativa)<input name="description" maxlength="240" placeholder="Es. partita introduttiva, 1000 punti…" /></label><button class="button">Crea giornata</button><p id="game-day-status" role="status"></p></form>` : `<p class="approval-note">La creazione e la partecipazione si attivano quando il club approva il tuo account.</p>`}<div id="member-events"><p>Caricamento giornate…</p></div></article>
     <article class="dashboard-panel dashboard-wide glory-profile"><h2>Il tuo Path to Glory</h2><p>Vedi tutti i luoghi del percorso e le tappe che hai raggiunto.</p><div id="profile-glory-path" aria-live="polite">Caricamento percorso…</div><a class="button secondary" href="#glory">Apri la mappa ${icon("arrow")}</a></article>
     </div>`;
   bindDashboard(profile, staff);
@@ -664,9 +650,6 @@ function bindDashboard(profile, staff) {
   }));
   const form = document.querySelector("#game-day-form");
   if (!form) return;
-  const showArmy = () => paintArmyPreview(form.querySelector(".army-preview"), form.elements.army.value);
-  showArmy();
-  form.elements.army.addEventListener("change", showArmy);
   form.elements.starts_at.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -681,7 +664,6 @@ function bindDashboard(profile, staff) {
     if (!form.isConnected) return;
     if (error) { document.querySelector("#game-day-status").textContent = `Non posso creare la giornata: ${error.message}`; return; }
     form.reset();
-    showArmy();
     notify("Giornata pubblicata.");
     location.hash = "games";
     document.querySelector("#game-day-status").textContent = "Giornata pubblicata.";
