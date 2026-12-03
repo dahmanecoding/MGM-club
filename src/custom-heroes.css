@@ -1,0 +1,96 @@
+/* Private campaign dossier, shared between the site and installed app. */
+main > .mh-page, .app-mode main > .mh-page {
+  --mh-metal:#e6bd77; --mh-ink:#191a20; --mh-panel:#25252c; --mh-line:#665540;
+  width:min(100%, 1120px); box-sizing:border-box; margin:auto;
+  padding:clamp(22px,5vw,62px) clamp(16px,4vw,48px) 48px;
+}
+.mh-page h1{font-size:clamp(44px,7vw,72px);line-height:1;margin:0 0 .4em}
+.mh-page h2,.mh-page h3,.mh-page h4{margin:0;line-height:1.04;overflow-wrap:anywhere}
+.mh-page h2{font-size:clamp(27px,4vw,46px)}
+.mh-page h3{font-size:clamp(24px,3vw,31px)}
+.mh-page p{overflow-wrap:anywhere}
+.mh-nav,.mh-actions,.mh-intro{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.mh-nav{margin-bottom:20px}
+.mh-nav a{min-height:44px;display:inline-flex;align-items:center;color:var(--mh-metal)}
+.mh-nav a+a:before{content:"";width:13px;border-top:1px solid var(--mh-line);margin-right:12px}
+.mh-intro{justify-content:space-between;margin-bottom:20px}
+.mh-intro p{margin:0;max-width:49ch}
+.mh-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin-bottom:20px}
+.mh-list-card,.mh-empty{border:1px solid var(--mh-line);background:var(--mh-ink);padding:clamp(18px,3vw,30px)}
+.mh-list-card{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:20px}
+.mh-list-card h2 a{color:inherit;text-decoration:none}
+.mh-list-card h2 a:is(:hover,:focus-visible){text-decoration:underline}
+.mh-empty p{margin:10px 0 16px}
+.mh-builder{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(14px,3vw,32px);align-items:start}
+.mh-form,.mh-preview{min-width:0}
+.mh-form-panel,.mh-row{min-width:0;margin:0 0 18px;padding:14px;border:1px solid var(--mh-line);background:var(--mh-ink)}
+.mh-form-panel>legend,.mh-row>legend{font-weight:700;color:var(--mh-metal);padding:0 7px}
+.mh-row{background:var(--mh-panel);margin-bottom:12px}
+.mh-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 12px}
+.mh-span{grid-column:1/-1;display:grid;gap:11px}
+.mh-field{display:flex;min-width:0;flex-direction:column;gap:5px;color:var(--paper);font-size:14px}
+.mh-field :is(input,textarea,select){min-width:0;width:100%;margin:0;min-height:44px;box-sizing:border-box;padding:9px 10px;border:1px solid #82705b;background:#20212a;color:var(--paper);font:inherit;font-size:16px;border-radius:3px}
+.mh-field textarea{resize:vertical;min-height:74px}
+.mh-field input::placeholder{color:#b4aca0}
+.mh-remove{margin-top:8px;min-height:44px;display:inline-flex;align-items:center}
+.mh-preview{position:sticky;top:24px}
+.mh-edition{margin:0 0 8px;color:var(--mh-metal);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;line-height:1.35}
+.mh-tabletop{max-width:740px;margin:auto}
+.mh-tabletop .mh-actions{margin-top:16px}
+.mh-warscroll{border:1px solid var(--mh-line);background:var(--mh-ink);min-width:0}
+.mh-card-head{display:block;position:static;height:auto;min-height:0;padding:24px 20px;text-align:center;border-bottom:1px solid var(--mh-line);background:linear-gradient(120deg,#302232,#25252e);color:var(--paper)}
+.mh-card-head p{margin:7px 0 0}
+.mh-card-head p:empty{display:none}
+.mh-core{padding:18px 14px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center}
+.mh-stat-wheel{width:clamp(164px,44vw,216px);aspect-ratio:1;box-sizing:border-box;flex:none;margin:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;border:1px solid var(--mh-metal);border-radius:50%;overflow:hidden;background:#272730}
+.mh-stat-wheel div{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px;text-align:center}
+.mh-stat-wheel div:nth-child(odd){border-right:1px solid var(--mh-line)}
+.mh-stat-wheel div:nth-child(-n+2){border-bottom:1px solid var(--mh-line);justify-content:flex-end}
+.mh-stat-wheel div:nth-child(n+3){justify-content:flex-start}
+.mh-stat-wheel dt,.mh-weapon-stats dt{color:#d7c6a9;font-size:12px;font-weight:700}
+.mh-stat-wheel dd{margin:0;font:700 clamp(20px,4.4vw,31px)/1.08 "Barlow Condensed",sans-serif;color:var(--paper);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+.mh-stat-wheel dd.mh-stat-long{font:700 13px/1.05 "DM Sans",sans-serif}
+.mh-points{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px}
+.mh-points:empty{display:none}
+.mh-points b{color:var(--mh-metal);font-variant-numeric:tabular-nums}
+.mh-tags{padding:0 16px 14px;margin:0;list-style:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.mh-chip,.mh-tags li{max-width:100%;box-sizing:border-box;border:1px solid #8e7555;background:#2c2525;color:#f1dcb4;padding:3px 7px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.mh-card-section{display:block;padding:16px 16px 18px;border-top:1px solid var(--mh-line)}
+.mh-card-section h3{margin:0 0 12px;color:var(--paper)}
+.mh-weapon{margin:8px 0;border:1px solid var(--mh-line);padding:10px;background:var(--mh-panel)}
+.mh-weapon h4,.mh-phase h4{font-size:19px;color:var(--mh-metal)}
+.mh-weapon-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,74px),1fr));gap:6px;margin:10px 0 0}
+.mh-weapon-stats div{min-width:0;border-left:1px solid var(--mh-line);padding-left:6px}
+.mh-weapon-stats dd{margin:0;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.mh-weapon p{margin:8px 0 0}
+.mh-phase + .mh-phase{margin-top:14px}
+.mh-phase h4{margin-bottom:5px}
+.mh-ability{border-top:1px solid var(--mh-line)}
+.mh-ability summary{min-height:44px;display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-content:center;align-items:center;gap:7px;cursor:pointer;list-style:none;color:var(--paper);font-weight:700;padding:5px 0;overflow-wrap:anywhere}
+.mh-ability summary::-webkit-details-marker{display:none}
+.mh-ability summary::before{content:"+";color:var(--mh-metal)}
+.mh-ability[open] summary::before{content:"−"}
+.mh-ability summary small{display:block;font-size:13px;font-weight:400;color:#d4c8b3}
+.mh-ability .mh-chip{max-width:100px}
+.mh-ability-text{padding:0 0 10px 19px}
+.mh-ability-text p{white-space:pre-wrap;margin:4px 0 7px}
+.mh-ability-text strong{color:var(--mh-metal);margin-right:4px}
+.mh-note,.mh-card-foot{font-size:13px;color:#d4c8b3}
+.mh-card-foot{display:flex;position:static;min-height:0;flex-wrap:wrap;gap:5px 16px;justify-content:space-between;border-top:1px solid var(--mh-line);padding:12px 16px;overflow-wrap:anywhere}
+.app-mode .mh-warscroll .mh-card-foot{display:flex}
+.mh-message{min-height:1.3em;color:var(--mh-metal)}
+.mh-page :focus-visible{outline:2px solid #f3ca8c;outline-offset:3px}
+.mh-glory-link{margin-top:10px}
+.mh-profile-link{margin-bottom:15px}
+@media(max-width:780px){
+  .mh-builder{grid-template-columns:1fr}
+  .mh-preview{position:static}
+}
+@media(max-width:365px){
+  .mh-form-panel,.mh-row{padding:10px}
+  .mh-ability .mh-chip{max-width:73px}
+  .mh-card-section{padding-inline:12px}
+}
+
+/* Keep narrow-phone rendering inside the page without clipping vertically. */
+main > .mh-page, .app-mode main > .mh-page { overflow-x:clip; }

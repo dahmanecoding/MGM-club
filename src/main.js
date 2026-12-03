@@ -4,6 +4,8 @@ import "./app.css";
 import { isApp, syncAppShell, appDisplay } from "./pwa.js";
 import { supabase } from "./supabase.js";
 import { gloryLocations, gloryState } from "./glory-path.js";
+import { parseHeroRoute, renderCustomHeroes } from "./custom-heroes.js";
+import "./custom-heroes.css";
 
 const armies = ["Cities of Sigmar", "Daughters of Khaine", "Idoneth Deepkin", "Kharadron Overlords", "Khazalite Holds", "Lumineth Realm-lords", "Seraphon", "Stormcast Eternals", "Sylvaneth", "Blades of Khorne", "Disciples of Tzeentch", "Hedonites of Slaanesh", "Helsmiths of Hashut", "Maggotkin of Nurgle", "Skaven", "Slaves to Darkness", "Flesh-eater Courts", "Nighthaunt", "Ossiarch Bonereapers", "Soulblight Gravelords", "Gloomspite Gitz", "Ironjawz", "Kruleboyz", "Ogor Mawtribes", "Sons of Behemat"];
 let currentUser = null;
@@ -368,7 +370,7 @@ async function renderGloryPage() {
   footer.hidden = isApp();
   main.innerHTML = `<section class="glory-page">
     <a class="text-link" href="#home">← Torna alla mappa</a>
-    <div class="glory-heading"><div><p class="eyebrow">Le Terre Morenti</p><h1>Path to Glory</h1><p>Vinci una partita Path to Glory, poi scegli il prossimo luogo collegato. Ogni vittoria ti fa avanzare di un livello.</p></div><img src="/decorations/ancient-waystone.png" alt="" loading="lazy" decoding="async" /></div>
+    <div class="glory-heading"><div><p class="eyebrow">Le Terre Morenti</p><h1>Path to Glory</h1><p>Vinci una partita Path to Glory, poi scegli il prossimo luogo collegato. Ogni vittoria ti fa avanzare di un livello.</p><a class="button secondary mh-glory-link" href="#my-heroes">I miei eroi ${icon("sword")}</a></div><img src="/decorations/ancient-waystone.png" alt="" loading="lazy" decoding="async" /></div>
     <div class="glory-map-frame"><picture><source media="(max-width: 700px)" srcset="/glory/terre-morenti-mobile.webp"><img src="/glory/terre-morenti-desktop.webp" alt="Mappa fantasy delle Terre Morenti con dodici luoghi collegati da sentieri ramificati" decoding="async"></picture>
       ${gloryLocations.map(place => `<button class="glory-pin" type="button" data-place="${place.id}" aria-label="${escapeHtml(place.name)}" aria-controls="glory-place-detail" aria-pressed="false" style="--dx:${place.desktop[0]}%;--dy:${place.desktop[1]}%;--mx:${place.mobile[0]}%;--my:${place.mobile[1]}%"><span aria-hidden="true"></span></button>`).join("")}
     </div>
@@ -527,7 +529,7 @@ async function renderMemberDashboard(appSection = null) {
   if (!currentUser) { location.hash = "account"; return; }
   renderedView = appSection ? `app-${appSection}` : "dashboard";
   document.body.dataset.appSection = appSection || "";
-  main.innerHTML = `<section class="member-page"><div class="section-top"><div><h1>Il tuo <em>tavolo.</em></h1><p id="member-welcome">Caricamento profilo…</p></div><button class="button secondary" id="logout" type="button">Esci</button></div><div id="admin-offer-slot"></div>${calendarLinks}<div id="member-dashboard"><p>Caricamento dashboard…</p></div></section>`;
+  main.innerHTML = `<section class="member-page"><div class="section-top"><div><h1>Il tuo <em>tavolo.</em></h1><p id="member-welcome">Caricamento profilo…</p></div><button class="button secondary" id="logout" type="button">Esci</button></div><div id="admin-offer-slot"></div><a class="button secondary mh-profile-link" href="#my-heroes">I miei eroi ${icon("sword")}</a>${calendarLinks}<div id="member-dashboard"><p>Caricamento dashboard…</p></div></section>`;
   document.querySelector("#logout").addEventListener("click", async () => { await supabase.auth.signOut(); currentUser = null; location.hash = "account"; });
   const staff = await loadCurrentStaff();
   if (memberToken !== appRenderToken) return;
@@ -821,6 +823,15 @@ function renderForHash() {
   document.body.dataset.appSection = id;
   appRenderToken++;
   syncAppShell(id);
+  const heroRoute = parseHeroRoute(id);
+  if (heroRoute) {
+    renderedView = id;
+    footer.hidden = isApp();
+    renderCustomHeroes({main,user:currentUser,supabase,factions:armies,route:heroRoute,
+      profileRoute:isApp() ? "#profile" : "#dashboard",requestLogin:()=>{matchReturnRoute=id;}});
+    window.scrollTo(0,0);
+    return;
+  }
   if (isApp() && ["home", "games", "armies", "create", "profile"].includes(id)) { renderAppPage(id); window.scrollTo(0, 0); return; }
   if (id === "archive" || id === "my-games" || /^(report|edit-match)\//.test(id)) {
     renderedView = id;
@@ -869,6 +880,7 @@ supabase.auth.onAuthStateChange((event, session) => {
   else loadCurrentStaff();
   if (event === "PASSWORD_RECOVERY") location.hash = "reset";
   else if (["#dashboard", "#account", "#admin"].includes(location.hash)) renderForHash();
+  else if (event === "SIGNED_OUT" && parseHeroRoute(location.hash.slice(1))) renderForHash();
 });
 
 const appNav = document.createElement("nav");
@@ -970,7 +982,7 @@ async function renderAppPage(route) {
   if(!popup.hidden)showVenue(selectedVenue);
 }
 window.addEventListener('offline',()=>{document.body.classList.add('is-offline');notify('Sei offline. La mappa resta disponibile; per salvare serve una connessione.');});
-window.addEventListener('online',()=>{document.body.classList.remove('is-offline');if(isApp()){renderedView='';renderForHash();}});
+window.addEventListener('online',()=>{document.body.classList.remove('is-offline');if(isApp() && !document.querySelector('#mh-form')){renderedView='';renderForHash();}});
 
 const romeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year:"numeric", month:"2-digit", day:"2-digit" });
 let displayedDate = romeDate.format(new Date());
