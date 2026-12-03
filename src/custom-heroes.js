@@ -154,7 +154,7 @@ export async function renderCustomHeroes({main,user,supabase,factions,route,prof
   const hero=heroResult.data, armies=armyResult.data || [];
   const findArmy = id => armies.find(a=>a.id===id);
   if(route.mode === "view") {
-    ready(`<div class="mh-tabletop">${warscrollCard(hero,findArmy(hero.army_id)?.army_name)}<div class="mh-actions"><a class="button secondary" href="${urlFor(hero.id,"/edit")}">Modifica warscroll</a><button type="button" class="text-link" data-delete>Elimina eroe</button></div><p class="mh-message" role="status"></p></div>`);
+    ready(`<div class="mh-tabletop">${warscrollCard(hero,findArmy(hero.army_id)?.army_name)}<div class="mh-actions"><a class="button" href="#table/hero/${esc(hero.id)}">Apri segnapunti</a><a class="button secondary" href="${urlFor(hero.id,"/edit")}">Modifica warscroll</a><button type="button" class="text-link" data-delete>Elimina eroe</button></div><p class="mh-message" role="status"></p></div>`);
     const button=content.querySelector("[data-delete]");
     button.onclick=async()=>{
       if(!window.confirm("Eliminare questo eroe e il suo warscroll?"))return;

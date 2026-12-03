@@ -6,6 +6,8 @@ import { supabase } from "./supabase.js";
 import { gloryLocations, gloryState } from "./glory-path.js";
 import { parseHeroRoute, renderCustomHeroes } from "./custom-heroes.js";
 import "./custom-heroes.css";
+import { parseTableRoute, renderTabletopMatch, tableReportDraft, totalTableScores, clearReportedTableDraft } from "./tabletop-match.js";
+import "./tabletop-match.css";
 
 const armies = ["Cities of Sigmar", "Daughters of Khaine", "Idoneth Deepkin", "Kharadron Overlords", "Khazalite Holds", "Lumineth Realm-lords", "Seraphon", "Stormcast Eternals", "Sylvaneth", "Blades of Khorne", "Disciples of Tzeentch", "Hedonites of Slaanesh", "Helsmiths of Hashut", "Maggotkin of Nurgle", "Skaven", "Slaves to Darkness", "Flesh-eater Courts", "Nighthaunt", "Ossiarch Bonereapers", "Soulblight Gravelords", "Gloomspite Gitz", "Ironjawz", "Kruleboyz", "Ogor Mawtribes", "Sons of Behemat"];
 let currentUser = null;
@@ -83,8 +85,10 @@ function calendarPage(archived,offset=0,size=pageSize){
 }
 
 function reportLink(event){
-  return currentUser && Date.parse(event.starts_at)<=Date.now()
-    ? `<a class="text-link" href="#report/${event.id}">Registra partita</a>` : "";
+  const tabletop = `<a class="text-link" href="#table/day/${escapeHtml(event.id)}">Al tavolo</a>`;
+  const report = currentUser && Date.parse(event.starts_at)<=Date.now()
+    ? `<a class="text-link" href="#report/${escapeHtml(event.id)}">Registra partita</a>` : "";
+  return `<div class="tt-event-links">${tabletop}${report}</div>`;
 }
 
 async function matchPage(route){
@@ -128,9 +132,12 @@ async function matchPage(route){
     more.onclick=load;await load();return;
   }
   if(!currentUser){matchReturnRoute=route;content.innerHTML='<a class="button" href="#account">Accedi per registrare il risultato</a>';return;}
-  const [action,id]=route.split("/");
+  const [action,id,from]=route.split("/");
   if(!/^[a-f0-9-]{36}$/i.test(id)){content.textContent="Partita non trovata.";return;}
   const editing=action==="edit-match";
+  const memberId=currentUser.id;
+  const tableDraft=action==="report" && from==="table" ? tableReportDraft(memberId,id) : null;
+  const tableScores=tableDraft ? totalTableScores(tableDraft) : null;
   const response=editing?await supabase.from("match_results").select(resultFields).eq("id",id).single():
     await supabase.from("game_days").select("title,starts_at,venue,cancelled").eq("id",id).single();
   if(!panel.isConnected)return;
@@ -138,8 +145,8 @@ async function matchPage(route){
   const match=editing?response.data:null,day=editing?match.day:response.data;
   if(!editing && (day.cancelled || Date.parse(day.starts_at)>Date.now())){content.textContent="Puoi registrare un risultato dopo l’inizio della giornata.";return;}
   const [members,saved]=await Promise.all([
-    editing?{data:[]}:supabase.from("profiles").select("id,display_name").eq("approved",true).neq("id",currentUser.id).order("display_name"),
-    supabase.from("member_armies").select("army_name,faction").eq("user_id",currentUser.id)
+    editing?{data:[]}:supabase.from("profiles").select("id,display_name").eq("approved",true).neq("id",memberId).order("display_name"),
+    supabase.from("member_armies").select("army_name,faction").eq("user_id",memberId)
   ]);
   if(!panel.isConnected)return;
   if(members.error){content.textContent="Elenco dei soci non disponibile.";return;}
@@ -149,20 +156,22 @@ async function matchPage(route){
   function side(key,label,army="",points=""){
     return `<fieldset><legend>${escapeHtml(label)}</legend><label>Armata usata<input name="army_${key}" list="army-options" maxlength="180" value="${escapeHtml(army)}" required></label><label>Punti<input type="number" min="0" max="2147483647" step="1" name="points_${key}" value="${points}" required></label></fieldset>`;
   }
-  content.innerHTML=`<p>${escapeHtml(day.title)} · ${escapeHtml(dateLabel(day.starts_at))} · ${escapeHtml(day.venue)}</p><form class="match-form">
+  content.innerHTML=`<p>${escapeHtml(day.title)} · ${escapeHtml(dateLabel(day.starts_at))} · ${escapeHtml(day.venue)}</p>
+  ${tableDraft ? '<p class="tt-report-note">Punteggio riportato da Al tavolo. Rivedi il risultato prima di salvarlo. <a href="#table">Torna al segnapunti</a></p>' : ''}
+  <form class="match-form">
   ${editing?"":`<label>Avversario<select name="opponent" required><option value="">Scegli un socio</option>${members.data.map(p=>`<option value="${p.id}">${escapeHtml(p.display_name)}</option>`).join("")}</select></label><label>Partita tra voi in questa giornata<input name="round" type="number" min="1" max="2147483647" value="1" required></label>`}
   <datalist id="army-options">${options.map(v=>`<option value="${escapeHtml(v)}"></option>`).join("")}</datalist>
-  ${side("a",a,match?.army_a,match?.points_a)}${side("b",b,match?.army_b,match?.points_b)}
+  ${side("a",a,match?.army_a,match?.points_a ?? tableScores?.a)}${side("b",b,match?.army_b,match?.points_b ?? tableScores?.b)}
   <label>Esito<select name="outcome"><option value="score">Calcola dai punti</option><option value="a">Vince ${escapeHtml(a)}</option><option value="b">Vince ${escapeHtml(b)}</option><option value="draw">Pareggio</option></select></label>
-  <label class="check"><input type="checkbox" name="is_path_to_glory" ${match?.is_path_to_glory ? "checked" : ""}> Partita Path to Glory — una vittoria apre la scelta di un luogo sulla mappa</label>
+  <label class="check"><input type="checkbox" name="is_path_to_glory" ${(match?.is_path_to_glory ?? tableDraft?.glory) ? "checked" : ""}> Partita Path to Glory — una vittoria apre la scelta di un luogo sulla mappa</label>
   <button class="button">Salva risultato</button><p role="status"></p></form>`;
   const form=content.querySelector("form");
   if(match)form.elements.outcome.value=match.winner===null?"draw":match.winner===match.player_a?"a":"b";
   form.onsubmit=async event=>{
     event.preventDefault();
     const fields=form.elements,status=form.querySelector('[role="status"]'),button=form.querySelector("button");
-    if(button.disabled)return;
-    const first=match?.player_a||currentUser.id,second=match?.player_b||fields.opponent.value;
+    if(button.disabled || currentUser?.id!==memberId)return;
+    const first=match?.player_a||memberId,second=match?.player_b||fields.opponent.value;
     const pa=fields.points_a.valueAsNumber,pb=fields.points_b.valueAsNumber;
     const outcome=fields.outcome.value==="score"?(pa===pb?"draw":pa>pb?"a":"b"):fields.outcome.value;
     const score={army_a:fields.army_a.value.trim(),army_b:fields.army_b.value.trim(),points_a:pa,points_b:pb,winner:outcome==="draw"?null:outcome==="a"?first:second,is_path_to_glory:fields.is_path_to_glory.checked};
@@ -171,10 +180,11 @@ async function matchPage(route){
     const table=supabase.from("match_results");
     const result=editing?await table.update(score).eq("id",id).select("id").single():
       await table.insert({...score,event_id:id,player_a:first,player_b:second,game_number:fields.round.valueAsNumber});
+    if(!result.error && tableDraft) clearReportedTableDraft(memberId,tableDraft);
     if(!panel.isConnected)return;
     button.disabled=false;
     if(result.error){status.textContent=result.error.code==="23505"?"Partita già registrata. Apri Le mie partite per correggerla, oppure usa il numero successivo per una rivincita.":"Salvataggio non riuscito. Verifica l’accesso e riprova.";return;}
-    location.hash=score.is_path_to_glory && score.winner===currentUser.id ? "glory" : "my-games";
+    location.hash=score.is_path_to_glory && score.winner===memberId ? "glory" : "my-games";
   };
 }
 
@@ -529,7 +539,7 @@ async function renderMemberDashboard(appSection = null) {
   if (!currentUser) { location.hash = "account"; return; }
   renderedView = appSection ? `app-${appSection}` : "dashboard";
   document.body.dataset.appSection = appSection || "";
-  main.innerHTML = `<section class="member-page"><div class="section-top"><div><h1>Il tuo <em>tavolo.</em></h1><p id="member-welcome">Caricamento profilo…</p></div><button class="button secondary" id="logout" type="button">Esci</button></div><div id="admin-offer-slot"></div><a class="button secondary mh-profile-link" href="#my-heroes">I miei eroi ${icon("sword")}</a>${calendarLinks}<div id="member-dashboard"><p>Caricamento dashboard…</p></div></section>`;
+  main.innerHTML = `<section class="member-page"><div class="section-top"><div><h1>Il tuo <em>tavolo.</em></h1><p id="member-welcome">Caricamento profilo…</p></div><button class="button secondary" id="logout" type="button">Esci</button></div><div id="admin-offer-slot"></div><a class="button secondary mh-profile-link" href="#my-heroes">I miei eroi ${icon("sword")}</a><a class="button secondary tt-profile-link" href="#table">Al tavolo</a>${calendarLinks}<div id="member-dashboard"><p>Caricamento dashboard…</p></div></section>`;
   document.querySelector("#logout").addEventListener("click", async () => { await supabase.auth.signOut(); currentUser = null; location.hash = "account"; });
   const staff = await loadCurrentStaff();
   if (memberToken !== appRenderToken) return;
@@ -823,6 +833,14 @@ function renderForHash() {
   document.body.dataset.appSection = id;
   appRenderToken++;
   syncAppShell(id);
+  const tableRoute = parseTableRoute(id);
+  if(tableRoute){
+    renderedView=id;
+    footer.hidden=isApp();
+    renderTabletopMatch({main,user:currentUser,route:tableRoute,supabase,calendarPage,dateLabel,onLogin:()=>{matchReturnRoute=id;}});
+    window.scrollTo(0,0);
+    return;
+  }
   const heroRoute = parseHeroRoute(id);
   if (heroRoute) {
     renderedView = id;
@@ -880,7 +898,7 @@ supabase.auth.onAuthStateChange((event, session) => {
   else loadCurrentStaff();
   if (event === "PASSWORD_RECOVERY") location.hash = "reset";
   else if (["#dashboard", "#account", "#admin"].includes(location.hash)) renderForHash();
-  else if (event === "SIGNED_OUT" && parseHeroRoute(location.hash.slice(1))) renderForHash();
+  else if (event === "SIGNED_OUT" && (parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)))) renderForHash();
 });
 
 const appNav = document.createElement("nav");
@@ -982,7 +1000,7 @@ async function renderAppPage(route) {
   if(!popup.hidden)showVenue(selectedVenue);
 }
 window.addEventListener('offline',()=>{document.body.classList.add('is-offline');notify('Sei offline. La mappa resta disponibile; per salvare serve una connessione.');});
-window.addEventListener('online',()=>{document.body.classList.remove('is-offline');if(isApp() && !document.querySelector('#mh-form')){renderedView='';renderForHash();}});
+window.addEventListener('online',()=>{document.body.classList.remove('is-offline');if(isApp() && !document.querySelector('#mh-form, .tt-page')){renderedView='';renderForHash();}});
 
 const romeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year:"numeric", month:"2-digit", day:"2-digit" });
 let displayedDate = romeDate.format(new Date());

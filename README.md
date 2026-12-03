@@ -37,3 +37,11 @@ La home app mostra l’atlante fantasy esistente con Cappuccini e Franchi, popup
 Il service worker conserva la shell, i bundle generati, i font locali e la mappa. I dati Supabase e le operazioni di scrittura richiedono connessione; non vengono simulati salvataggi offline. Le modifiche si aggiornano dalla rete e il nuovo service worker si attiva alla chiusura delle vecchie finestre.
 
 `pnpm build` esegue Vite e genera l’elenco precache con `scripts/finalize-pwa.mjs`. `mobile-preview.html` è una pagina senza indicizzazione per la verifica del viewport 390 × 844.
+
+### Al tavolo
+Da una giornata, dal profilo o dal warscroll di un eroe si apre il segnapunti:
+i punti si registrano per round, con punti comando facoltativi e un promemoria
+per le abilità dell’eroe da usare una volta per battaglia. La bozza è salvata
+per account nello stesso browser, non sincronizzata fra dispositivi.
+**Termina partita** apre il referto esistente, già compilato con i punteggi;
+non pubblica nulla finché il socio non salva il referto.
