@@ -10,6 +10,9 @@ import { parseTableRoute, renderTabletopMatch, tableReportDraft, totalTableScore
 import "./tabletop-match.css";
 import { chronicleMessage, readChronicle, chronicleReportFields, bindChronicleReport, reportChroniclePayload, mountChronicleFeed, mountChronicleInbox } from "./campaign-chronicle.js";
 import "./campaign-chronicle.css";
+import { parseBattlePhotoRoute, renderBattlePhoto } from "./battle-photo.js";
+import "./battle-photo.css";
+import { parseHeroDiaryRoute, renderHeroDiary } from "./hero-diary.js";
 
 const armies = ["Cities of Sigmar", "Daughters of Khaine", "Idoneth Deepkin", "Kharadron Overlords", "Khazalite Holds", "Lumineth Realm-lords", "Seraphon", "Stormcast Eternals", "Sylvaneth", "Blades of Khorne", "Disciples of Tzeentch", "Hedonites of Slaanesh", "Helsmiths of Hashut", "Maggotkin of Nurgle", "Skaven", "Slaves to Darkness", "Flesh-eater Courts", "Nighthaunt", "Ossiarch Bonereapers", "Soulblight Gravelords", "Gloomspite Gitz", "Ironjawz", "Kruleboyz", "Ogor Mawtribes", "Sons of Behemat"];
 let currentUser = null;
@@ -93,6 +96,15 @@ function reportLink(event){
   return `<div class="tt-event-links">${tabletop}${report}</div>`;
 }
 
+function campaignExtras(match,withPhoto=true){
+  if(!match?.is_path_to_glory)return "";
+  const id=escapeHtml(match.id);
+  return `<div class="cc-actions cc-match-links">
+    ${withPhoto ? `<a class="text-link" href="#battle-photo/${id}">Foto della battaglia</a>` : ""}
+    <a class="text-link" href="#hero-diary/match/${id}">Diario dell’eroe</a>
+  </div>`;
+}
+
 async function matchPage(route){
   const panel=document.createElement("section");
   panel.className="match-page";
@@ -137,7 +149,7 @@ async function matchPage(route){
         }else{
           const a=row.a?.display_name||"Socio MGM", b=row.b?.display_name||"Socio MGM";
           const outcome=row.winner===null?"Pareggio":`Vince ${row.winner===row.player_a?a:b}`;
-          list.insertAdjacentHTML("beforeend",`<article><time>${escapeHtml(dateLabel(row.day.starts_at))} · ${escapeHtml(row.day.venue)}</time><h2>${escapeHtml(outcome)}</h2><p>${escapeHtml(a)} · ${escapeHtml(row.army_a)} · <strong>${row.points_a} punti</strong><br>${escapeHtml(b)} · ${escapeHtml(row.army_b)} · <strong>${row.points_b} punti</strong></p><a class="text-link" href="#edit-match/${row.id}">Modifica risultato</a></article>`);
+          list.insertAdjacentHTML("beforeend",`<article><time>${escapeHtml(dateLabel(row.day.starts_at))} · ${escapeHtml(row.day.venue)}</time><h2>${escapeHtml(outcome)}</h2><p>${escapeHtml(a)} · ${escapeHtml(row.army_a)} · <strong>${row.points_a} punti</strong><br>${escapeHtml(b)} · ${escapeHtml(row.army_b)} · <strong>${row.points_b} punti</strong></p><a class="text-link" href="#edit-match/${row.id}">Modifica risultato</a>${campaignExtras(row)}</article>`);
         }
       }
       offset+=rows.length;
@@ -182,21 +194,38 @@ async function matchPage(route){
   <label>Esito<select name="outcome"><option value="score">Calcola dai punti</option><option value="a">Vince ${escapeHtml(a)}</option><option value="b">Vince ${escapeHtml(b)}</option><option value="draw">Pareggio</option></select></label>
   <label class="check"><input type="checkbox" name="is_path_to_glory" ${(match?.is_path_to_glory ?? tableDraft?.glory) ? "checked" : ""}> Partita Path to Glory — una vittoria apre la scelta di un luogo sulla mappa</label>
   ${canChronicle ? chronicleReportFields(entry) : ""}
-  <button class="button" type="submit">Salva risultato</button><p data-report-status role="status"></p></form>`;
+  <div class="cc-actions">
+    <button class="button" type="submit" value="save">Salva risultato</button>
+    ${canChronicle ? '<button class="button secondary cc-photo-submit" type="submit" value="photo" data-save-photo hidden>Salva e aggiungi foto</button>' : ""}
+  </div><p data-report-status role="status"></p></form>
+  ${campaignExtras(match,Boolean(entry))}`;
   const form=content.querySelector("form");
   bindChronicleReport(form,entry);
+  const photoSubmit=form.querySelector("[data-save-photo]");
+  if(photoSubmit){
+    const showPhoto=()=>{
+      photoSubmit.hidden=!form.elements.is_path_to_glory.checked || !form.elements.chronicle_location.value;
+      photoSubmit.disabled=photoSubmit.hidden;
+    };
+    form.elements.is_path_to_glory.addEventListener("change",showPhoto);
+    form.elements.chronicle_location.addEventListener("change",showPhoto);
+    showPhoto();
+  }
   if(match)form.elements.outcome.value=match.winner===null?"draw":match.winner===match.player_a?"a":"b";
   form.onsubmit=async event=>{
     event.preventDefault();
-    const fields=form.elements,status=form.querySelector("[data-report-status]"),button=form.querySelector('button[type="submit"]');
+    const fields=form.elements,status=form.querySelector("[data-report-status]"),button=form.querySelector('button[value="save"]');
     if(button.disabled || currentUser?.id!==memberId)return;
+    const wantsPhoto=event.submitter?.value==="photo";
     const first=match?.player_a||memberId,second=match?.player_b||fields.opponent.value;
     const pa=fields.points_a.valueAsNumber,pb=fields.points_b.valueAsNumber;
     const outcome=fields.outcome.value==="score"?(pa===pb?"draw":pa>pb?"a":"b"):fields.outcome.value;
     const score={army_a:fields.army_a.value.trim(),army_b:fields.army_b.value.trim(),points_a:pa,points_b:pb,winner:outcome==="draw"?null:outcome==="a"?first:second,is_path_to_glory:fields.is_path_to_glory.checked};
     if(!score.army_a || !score.army_b){status.textContent="Inserisci entrambe le armate.";return;}
-    button.disabled=true;
     const chronicle = reportChroniclePayload(form,entry);
+    if(wantsPhoto && !chronicle?.p_location_id){status.textContent="Scegli il luogo della battaglia prima di aggiungere una foto.";return;}
+    button.disabled=true;
+    if(photoSubmit)photoSubmit.disabled=true;
     const table=supabase.from("match_results");
     const result=chronicle ? await supabase.rpc("save_chronicle_match",{
       p_match_id:editing?id:null,p_event_id:editing?null:id,p_opponent:editing?null:second,
@@ -207,7 +236,9 @@ async function matchPage(route){
     if(!result.error && tableDraft) clearReportedTableDraft(memberId,tableDraft);
     if(!panel.isConnected)return;
     button.disabled=false;
+    if(photoSubmit)photoSubmit.disabled=photoSubmit.hidden;
     if(result.error){status.textContent=result.error.code==="23505"?"Partita già registrata. Apri Le mie partite per correggerla, oppure usa il numero successivo per una rivincita.":chronicle ? chronicleMessage(result.error) : "Salvataggio non riuscito. Verifica l’accesso e riprova.";return;}
+    if(wantsPhoto && typeof result.data==="string"){location.hash="battle-photo/"+result.data;return;}
     if(chronicle?.p_location_id)notify("Referto salvato. Controlla lo stato della cronaca in Le mie partite.");
     location.hash=score.is_path_to_glory && score.winner===memberId ? "glory" : "my-games";
   };
@@ -774,7 +805,7 @@ async function renderAdminPanel(panel, staff = currentStaff) {
 }
 
 function renderPrivacy() {
-  main.innerHTML = `<section class="reading"><h1>I tuoi dati, con chiarezza.</h1><p>L’area soci usa Supabase per autenticazione e funzioni del club. I dati di profilo, armate, giornate e partecipazioni sono salvati per offrire queste funzioni.</p><h2>Account e profilo</h2><p>Email e credenziali sono gestite da Supabase Auth. Il profilo conserva il nome nel club. Solo gli amministratori possono scegliere un titolo.</p><h2>Armate e giornate</h2><p>Le armate sono visibili solo al rispettivo account. Le giornate di gioco e le adesioni sono condivise con i soci per coordinare le partite. Se scegli un luogo in Path to Glory, il tuo nome nel club appare sulla mappa accanto a quel luogo; i risultati delle partite restano nell’area soci. Le cronache confermate da entrambi i giocatori sono visibili ai soci approvati; le richieste di correzione restano riservate ai giocatori.</p><h2>Contatti</h2><p>Per informazioni: <a href="mailto:info@mgmfaenza.com">info@mgmfaenza.com</a>.</p><a class="button secondary" href="#home">Torna al sito</a></section>`;
+  main.innerHTML = `<section class="reading"><h1>I tuoi dati, con chiarezza.</h1><p>L’area soci usa Supabase per autenticazione e funzioni del club. I dati di profilo, armate, giornate e partecipazioni sono salvati per offrire queste funzioni.</p><h2>Account e profilo</h2><p>Email e credenziali sono gestite da Supabase Auth. Il profilo conserva il nome nel club. Solo gli amministratori possono scegliere un titolo.</p><h2>Armate e giornate</h2><p>Le armate sono visibili solo al rispettivo account. Le giornate di gioco e le adesioni sono condivise con i soci per coordinare le partite. Se scegli un luogo in Path to Glory, il tuo nome nel club appare sulla mappa accanto a quel luogo; i risultati delle partite restano nell’area soci. Le cronache confermate da entrambi i giocatori sono visibili ai soci approvati; le richieste di correzione restano riservate ai giocatori. Le foto di battaglia sono facoltative: solo dopo la conferma dell’altro giocatore sono visibili ai soci approvati. Usa immagini che puoi condividere ed evita volti o dati personali. Le note del diario dell’eroe sono private.</p><h2>Contatti</h2><p>Per informazioni: <a href="mailto:info@mgmfaenza.com">info@mgmfaenza.com</a>.</p><a class="button secondary" href="#home">Torna al sito</a></section>`;
   renderedView = "privacy";
 }
 
@@ -869,6 +900,16 @@ function renderForHash() {
   document.body.dataset.appSection = id;
   appRenderToken++;
   syncAppShell(id);
+  const photoRoute=parseBattlePhotoRoute(id);
+  const diaryRoute=parseHeroDiaryRoute(id);
+  if(photoRoute || diaryRoute){
+    renderedView=id;
+    footer.hidden=isApp();
+    const render=photoRoute ? renderBattlePhoto : renderHeroDiary;
+    render({main,user:currentUser,route:photoRoute||diaryRoute,supabase,onLogin:()=>{matchReturnRoute=id;}});
+    window.scrollTo(0,0);
+    return;
+  }
   const tableRoute = parseTableRoute(id);
   if(tableRoute){
     renderedView=id;
@@ -937,7 +978,8 @@ supabase.auth.onAuthStateChange((event, session) => {
   else if (["#dashboard", "#account", "#admin"].includes(location.hash)) renderForHash();
   else if (previousMember !== currentUser?.id &&
     (["#glory","#my-games"].includes(location.hash) || /^#(?:report|edit-match)\//.test(location.hash) ||
-      parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)))) {
+      parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)) ||
+      parseBattlePhotoRoute(location.hash.slice(1)) || parseHeroDiaryRoute(location.hash.slice(1)))) {
     renderedView="";
     queueMicrotask(renderForHash);
   }
@@ -1042,7 +1084,7 @@ async function renderAppPage(route) {
   if(!popup.hidden)showVenue(selectedVenue);
 }
 window.addEventListener('offline',()=>{document.body.classList.add('is-offline');notify('Sei offline. La mappa resta disponibile; per salvare serve una connessione.');});
-window.addEventListener('online',()=>{document.body.classList.remove('is-offline');if(isApp() && !document.querySelector('#mh-form, .tt-page')){renderedView='';renderForHash();}});
+window.addEventListener('online',()=>{document.body.classList.remove('is-offline');if(isApp() && !document.querySelector('#mh-form, .tt-page, .match-form') && !parseBattlePhotoRoute(location.hash.slice(1)) && !parseHeroDiaryRoute(location.hash.slice(1))){renderedView='';renderForHash();}});
 
 const romeDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year:"numeric", month:"2-digit", day:"2-digit" });
 let displayedDate = romeDate.format(new Date());

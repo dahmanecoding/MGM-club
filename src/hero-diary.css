@@ -1,0 +1,15 @@
+.hd-page{width:min(100%,52rem);box-sizing:border-box;margin-inline:auto;padding:clamp(.8rem,4vw,2rem);overflow-wrap:anywhere;overflow-x:clip}
+.hd-page [hidden]{display:none!important}
+.hd-page h1{margin:.5rem 0 1rem}
+.hd-page h2,.hd-page h3{margin:.2rem 0 .65rem}
+.hd-page p{margin:.3rem 0 .5rem}
+.hd-nav,.hd-actions{display:flex;align-items:center;gap:.45rem 1rem;flex-wrap:wrap}
+.hd-nav a,.hd-actions a,.hd-actions button{min-height:44px;display:inline-flex;align-items:center}
+.hd-content,.hd-form,.hd-list{display:grid;gap:.75rem}
+.hd-form,.hd-card{background:#1d2119;color:#f5e9d4;border:1px solid #81694399;border-radius:.65rem;min-width:0;padding:clamp(.65rem,3vw,1.15rem);box-sizing:border-box}
+.hd-form label{margin:0;min-width:0}
+.hd-form input,.hd-form select,.hd-form textarea{width:100%;min-width:0;box-sizing:border-box}
+.hd-form label span,.hd-meta,.hd-status{font-size:.875rem}
+.hd-meta{color:#e1c89d}
+.hd-notes{white-space:pre-wrap}
+.hd-page :is(a,button,input,select,textarea):focus-visible{outline:2px solid #f4cb76;outline-offset:2px}

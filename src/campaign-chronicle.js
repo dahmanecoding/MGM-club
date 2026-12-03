@@ -1,4 +1,5 @@
 import { gloryLocations } from "./glory-path.js";
+import { battlePhotoThumb, bindDeferredBattlePhotos, mountBattlePhotoInbox } from "./battle-photo.js";
 
 const locName = id => gloryLocations.find(x=>x.id===id)?.name ?? "Luogo della campagna";
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -67,6 +68,7 @@ function battleCard(row,{showLocation=true}={}) {
     <h3>${esc(row.army_a)} <span class="cc-score">${esc(row.points_a)}–${esc(row.points_b)}</span> ${esc(row.army_b)}</h3>
     <p class="cc-outcome">${esc(outcome)}</p>
     ${row.recap ? wrap(row.recap,"cc-recap") : ""}
+    ${battlePhotoThumb(row.photo_path)}
   </article>`;
 }
 
@@ -84,7 +86,13 @@ export function mountChronicleFeed(target,client,{locationId=null,mineFilter=fal
     more.hidden=!start;
     info.textContent="Caricamento…";
     let response;
-    try{response=await client.rpc("club_chronicle_feed",{p_location_id:locationId,p_mine:mine}).range(start,start+pageSize-1);}
+    try{
+      const payload={p_location_id:locationId,p_mine:mine};
+      response=await client.rpc("club_chronicle_photo_feed",payload).range(start,start+pageSize-1);
+      // A preview or stale schema cache still has the tested V1 text feed.
+      if(response.error?.code==="PGRST202" || response.error?.code==="42883")
+        response=await client.rpc("club_chronicle_feed",payload).range(start,start+pageSize-1);
+    }
     catch{response={error:true};}
     if(!target.isConnected || version!==request)return;
     more.disabled=false;
@@ -94,6 +102,7 @@ export function mountChronicleFeed(target,client,{locationId=null,mineFilter=fal
     }
     const rows=response.data??[];
     list.insertAdjacentHTML("beforeend",rows.map(row=>battleCard(row,{showLocation:!locationId})).join(""));
+    bindDeferredBattlePhotos(list,client);
     info.textContent=!start&&!rows.length ? (mine?"Nessuna tua battaglia confermata.":"Nessuna battaglia confermata.") : "";
     offset+=rows.length;
     more.textContent="Carica altre";more.hidden=rows.length<pageSize;
@@ -104,9 +113,10 @@ export function mountChronicleFeed(target,client,{locationId=null,mineFilter=fal
 }
 
 export async function mountChronicleInbox(target,client,userId) {
-  target.innerHTML='<h2>Cronache da rivedere</h2><div class="cc-list" data-inbox></div><p role="status" data-info>Caricamento…</p><button type="button" class="button secondary" data-more hidden>Carica altre</button>';
+  target.innerHTML='<h2>Cronache da rivedere</h2><section class="bp-inbox" data-photo-inbox hidden></section><div class="cc-list" data-inbox></div><p role="status" data-info>Caricamento…</p><button type="button" class="button secondary" data-more hidden>Carica altre</button>';
   const list=target.querySelector("[data-inbox]"), info=target.querySelector("[data-info]"), more=target.querySelector("[data-more]");
   let offset=0;
+  void mountBattlePhotoInbox(target.querySelector("[data-photo-inbox]"),client);
   async function load(){
     more.disabled=true;
     const response=await client.from("battle_chronicles").select(`${entryFields},match:match_results(army_a,army_b,points_a,points_b,winner,player_a,player_b,day:game_days(venue,starts_at))`)
