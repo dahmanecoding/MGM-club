@@ -88,3 +88,9 @@
 .tt-objective-form [data-objective-info]:empty{display:none}
 .tt-objective-help,.tt-report-objectives{font-size:.875rem}
 .match-content [data-report-points][hidden],.match-content [data-objective-method][hidden]{display:none}
+.tt-preset-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.2rem .55rem;margin-top:.85rem}
+.tt-preset-summary h3,.tt-custom-goals{font:inherit;font-weight:700;margin:0}
+.tt-preset-summary span,.tt-preset-note{font-size:.875rem}
+.tt-preset-summary span{color:#f3cf86}
+.tt-page .tt-preset-note{margin-top:0}
+.tt-custom-goals{padding-top:.6rem;border-top:1px solid #625030}

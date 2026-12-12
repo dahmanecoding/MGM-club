@@ -1,6 +1,7 @@
+import { blightedPlan, usesTablePoints } from "./blighted-objectives.js";
 import { warscrollCard } from "./custom-heroes.js";
 import { bindClock, clockMarkup, normalizeClock, stopClock } from "./tabletop-clock.js";
-import { bindObjectives, getBattleplan, normalizeObjectives, objectiveMarkup } from "./tabletop-objectives.js";
+import { bindObjectives, getBattleplan, normalizeObjectives, normalizePresetTicks, objectiveMarkup } from "./tabletop-objectives.js";
 
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const SIDES = ["a","b"];
@@ -22,6 +23,17 @@ export function parseTableRoute(route) {
   return match && UUID.test(match[2]) ? {[match[1].toLowerCase()+"Id"]:match[2].toLowerCase()} : null;
 }
 
+const roundRows = raw => Array.from({length:MAX_ROUNDS},(_,i)=>({a:int(raw?.[i]?.a),b:int(raw?.[i]?.b)}));
+function normalizeCampaignRounds(raw) {
+  const records = {};
+  for(const [id,rounds] of Object.entries(raw??{}))if(blightedPlan(id)?.vp && Array.isArray(rounds))records[id]=roundRows(rounds);
+  return records;
+}
+
+export function tableRoundRows(draft) {
+  return draft.glory ? (draft.campaignRounds?.[draft.placeId] ?? roundRows()) : draft.rounds;
+}
+
 export function normalizeTableDraft(raw={}) {
   if(!raw || typeof raw!=="object") raw={};
   return {
@@ -30,19 +42,21 @@ export function normalizeTableDraft(raw={}) {
     dayId:UUID.test(raw.dayId) ? raw.dayId : null,
     heroId:UUID.test(raw.heroId) ? raw.heroId : null,
     round:int(raw.round,1,MAX_ROUNDS),
-    rounds:Array.from({length:MAX_ROUNDS},(_,i)=>({a:int(raw.rounds?.[i]?.a),b:int(raw.rounds?.[i]?.b)})),
+    rounds:roundRows(raw.rounds),
     cp:{a:int(raw.cp?.a),b:int(raw.cp?.b)},
     useCp:raw.useCp===true,
     glory:raw.glory===true,
     clock:normalizeClock(raw.clock),
     placeId:getBattleplan(raw.placeId)?.id ?? null,
     objectives:normalizeObjectives(raw.objectives),
+    presetTicks:normalizePresetTicks(raw.presetTicks),
+    campaignRounds:normalizeCampaignRounds(raw.campaignRounds),
     spent:Array.isArray(raw.spent) ? [...new Set(raw.spent.filter(x=>typeof x==="string"&&x.length<=180))].slice(0,100) : []
   };
 }
 
 export function totalTableScores(draft) {
-  return draft.rounds.reduce((sum,row)=>({a:sum.a+row.a,b:sum.b+row.b}),{a:0,b:0});
+  return tableRoundRows(draft).reduce((sum,row)=>({a:sum.a+row.a,b:sum.b+row.b}),{a:0,b:0});
 }
 
 export function readTableDraft(userId, storage) {
@@ -146,11 +160,18 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
     <button class="text-link tt-new" type="button" data-reset>Nuova partita</button>`;
   const q=selector=>root.querySelector(selector);
   const syncClock=bindClock(q("[data-clock]"),()=>draft.clock,clock=>save({...draft,clock}));
-  const objectives=bindObjectives(q("[data-objectives]"),()=>draft,patch=>save({...draft,...patch}));
+  const objectives=bindObjectives(q("[data-objectives]"),()=>draft,patch=>{
+    save({...draft,...patch});
+    if(Object.hasOwn(patch,"placeId")) {
+      for(const element of root.querySelectorAll("[data-points]"))element.hidden=!usesTablePoints(draft);
+      syncScore();
+    }
+  });
   function syncMode() {
     q(`[name="table-mode"][value="${draft.glory?"glory":"normal"}"]`).checked=true;
-    for(const element of root.querySelectorAll("[data-points]"))element.hidden=draft.glory;
+    for(const element of root.querySelectorAll("[data-points]"))element.hidden=!usesTablePoints(draft);
     objectives.paint();
+    syncScore();
   }
   for(const radio of root.querySelectorAll('[name="table-mode"]'))radio.onchange=()=>{
     if(!radio.checked)return;
@@ -158,7 +179,7 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
     syncMode();
   };
   const syncScore = (except=null) => {
-    const total=totalTableScores(draft), round=q("[data-round-number]");
+    const total=totalTableScores(draft), round=q("[data-round-number]"), rows=tableRoundRows(draft);
     round.textContent=draft.round;
     q('[data-round="-1"]').disabled=draft.round<=1;
     q('[data-round="1"]').disabled=draft.round>=MAX_ROUNDS;
@@ -166,14 +187,14 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
       q(`[data-total="${side}"]`).textContent=total[side];
       for(const kind of ["vp","cp"]){
         const field=q(`[name="${kind}-${side}"]`);
-        const val=kind==="vp"?draft.rounds[draft.round-1][side]:draft.cp[side];
+        const val=kind==="vp"?rows[draft.round-1][side]:draft.cp[side];
         if(field!==except)field.value=val;
         q(`[data-counter="${kind}"][data-side="${side}"][data-delta="-1"]`).disabled=val===0;
         q(`[data-counter="${kind}"][data-side="${side}"][data-delta="1"]`).disabled=val>=MAX_COUNTER;
       }
     }
-    const last=Math.max(draft.round, draft.rounds.reduce((n,r,i)=>r.a || r.b ? i+1 : n,1));
-    q("[data-breakdown]").innerHTML=draft.rounds.slice(0,last).map(({a,b},i)=>`<li><span>Round ${i+1}</span> <strong>${a} – ${b}</strong></li>`).join("");
+    const last=Math.max(draft.round, rows.reduce((n,r,i)=>r.a || r.b ? i+1 : n,1));
+    q("[data-breakdown]").innerHTML=rows.slice(0,last).map(({a,b},i)=>`<li><span>Round ${i+1}</span> <strong>${a} – ${b}</strong></li>`).join("");
     q("[data-cp]").hidden=!draft.useCp;
   };
   const lookup = () => days.find(d=>d.id===draft.dayId);
@@ -237,15 +258,16 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
     let next;
     if(kind==="cp"){next={...draft,cp:{...draft.cp,[side]:int(x)}};}
     else {
-      const rounds=draft.rounds.map((row,i)=>i===draft.round-1?{...row,[side]:int(x)}:row);
-      next={...draft,rounds};
+      if(!usesTablePoints(draft))return;
+      const rounds=tableRoundRows(draft).map((row,i)=>i===draft.round-1?{...row,[side]:int(x)}:row);
+      next=draft.glory ? {...draft,campaignRounds:{...draft.campaignRounds,[draft.placeId]:rounds}} : {...draft,rounds};
     }
     save(next);
     syncScore(except);
   };
   root.querySelectorAll("[data-counter]").forEach(button=>button.onclick=()=>{
     const {counter:kind,side,delta}=button.dataset;
-    const value=(kind==="cp"?draft.cp:draft.rounds[draft.round-1])[side];
+    const value=(kind==="cp"?draft.cp:tableRoundRows(draft)[draft.round-1])[side];
     scoreChange(kind,side,value+Number(delta));
   });
   for(const kind of ["vp","cp"])for(const side of SIDES){

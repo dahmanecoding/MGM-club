@@ -1,3 +1,4 @@
+import { blightedPlan, blightedVPTiebreak } from "./blighted-objectives.js";
 import { gloryLocations } from "./glory-path.js";
 
 const LIMIT = 24;
@@ -27,13 +28,32 @@ export function normalizeObjectives(raw) {
   return records;
 }
 
+export function normalizePresetTicks(raw) {
+  const ticks = {};
+  for (const id of allPlaces.keys()) {
+    if (!Array.isArray(raw?.[id])) continue;
+    const rows = blightedPlan(id)?.goals.map((_, index) => ({
+      a:raw[id][index]?.a === true, b:raw[id][index]?.b === true
+    })) ?? [];
+    if (rows.some(row => row.a || row.b)) ticks[id] = rows;
+  }
+  return ticks;
+}
+
+export function currentPresetObjectives(draft) {
+  return blightedPlan(draft.placeId)?.goals.map((text, index) => ({
+    text, a:draft.presetTicks?.[draft.placeId]?.[index]?.a === true,
+    b:draft.presetTicks?.[draft.placeId]?.[index]?.b === true
+  })) ?? [];
+}
+
 const recordKey = placeId => getBattleplan(placeId) ? placeId : FREE;
 export const currentObjectives = draft => draft.objectives?.[recordKey(draft.placeId)] ?? [];
 export const hasObjectiveResult = row => Boolean(row) && row.points_a === null && row.points_b === null;
 export const objectivePlayers = row => row.a && row.b ? "Entrambi" : row.a ? "Tu" : row.b ? "Avversario" : "Non completato";
 
 export function objectivesForReport(draft) {
-  const rows = currentObjectives(draft);
+  const rows = [...currentPresetObjectives(draft).filter(row=>row.a||row.b), ...currentObjectives(draft)];
   const place = getBattleplan(draft?.placeId);
   return `${place ? `<p><strong>Piano di battaglia:</strong> ${esc(place.name)}</p>` : ""}${rows.length
     ? `<details class="tt-report-objectives"><summary>Obiettivi segnati · solo promemoria</summary><ul>${rows.map(row => `<li>${esc(row.text)} · ${objectivePlayers(row)}</li>`).join("")}</ul></details>`
@@ -49,14 +69,15 @@ export function objectiveMarkup() {
       <a href="#glory" class="text-link" data-plan-map-link>Apri mappa delle Terre Morenti</a>
       <details class="tt-plan-map" data-plan-map hidden><summary>Vedi il luogo sulla mappa</summary><div data-plan-image></div></details>
     </div>
-    <p data-objective-intro>Scrivi gli obiettivi del piano e spunta chi li completa.</p>
+    <div data-battleplan-preset hidden></div>
+    <p data-objective-intro>Scrivi gli obiettivi della partita e spunta chi li completa.</p>
     <ul class="tt-objective-list" data-objective-list></ul>
     <form class="tt-objective-form" data-objective-form>
       <label>Obiettivo<input name="objective" maxlength="${MAX_TEXT}" required></label>
       <div class="tt-actions"><button type="submit" class="button secondary" data-add-objective>Aggiungi obiettivo</button><button type="button" class="text-link" data-cancel-objective hidden>Annulla modifica</button></div>
       <p data-objective-info role="status"></p>
     </form>
-    <details class="tt-objective-help"><summary>Fonti e referto</summary><p>Il piano e la mappa provengono dal percorso MGM. Consulta il manuale per gli obiettivi e lo schieramento. La scelta qui non sblocca tappe; le spunte si salvano solo in questo browser e non decidono chi ha vinto.</p><a href="${sourceLink}" target="_blank" rel="noopener noreferrer">Panoramica ufficiale di Terre Morenti</a></details>
+    <details class="tt-objective-help"><summary>Fonti e referto</summary><p>La mappa è quella del percorso MGM. I promemoria non sostituiscono il manuale: verifica schieramento e regole al tavolo. La scelta qui non sblocca tappe. Le spunte restano su questo browser e non decidono chi ha vinto.</p><a href="${sourceLink}" target="_blank" rel="noopener noreferrer">Panoramica ufficiale di Terre Morenti</a></details>
   </section>`;
 }
 
@@ -65,6 +86,7 @@ export function bindObjectives(root, getDraft, change) {
   const select = q('[name="battleplan"]'), list = q("[data-objective-list]"), form = q("[data-objective-form]");
   const input = form.elements.objective, submit = q("[data-add-objective]"), cancel = q("[data-cancel-objective]");
   const info = q("[data-objective-info]"), intro = q("[data-objective-intro]"), map = q("[data-plan-map]");
+  const preset = q("[data-battleplan-preset]");
   let editing = null, mapped;
   function clearEditor() {
     editing = null;
@@ -73,6 +95,28 @@ export function bindObjectives(root, getDraft, change) {
     cancel.hidden = true;
     info.textContent = "";
   }
+  function paintPreset(draft) {
+    const rules = blightedPlan(draft.placeId);
+    preset.hidden = !rules;
+    if (!rules) { preset.innerHTML = ""; return; }
+    const opened = preset.querySelector("details")?.open === true;
+    const tie = rules.vp && draft.placeId !== "purity_or_decay" ? ` ${esc(blightedVPTiebreak)}` : "";
+    preset.innerHTML = `<div class="tt-preset-summary"><h3>Obiettivi del piano</h3><span>${rules.vp ? "Con punti vittoria" : "Senza punti vittoria"}</span></div>
+      <details class="tt-objective-help"${opened ? " open" : ""}><summary>Preparazione e vittoria</summary><p><strong>Schieramento:</strong> ${esc(rules.setup)}</p><p><strong>Esito:</strong> ${esc(rules.outcome)}${tie}</p></details>
+      <p class="tt-preset-note">${rules.vp ? "Usa il segnapunti per i PV. Le spunte sono solo promemoria." : "Spunta chi completa l’obiettivo. L’esito si sceglie nel referto."}</p>
+      <ul class="tt-objective-list">${currentPresetObjectives(draft).map((item, index) => `<li data-preset-row="${index}">
+        <p id="tt-preset-${index}">${esc(item.text)}</p>
+        <div class="tt-objective-ticks" role="group" aria-labelledby="tt-preset-${index}">${[["a","Tu"],["b","Avversario"]].map(([side,label]) => `<label class="tt-check"><input type="checkbox" data-preset-tick="${side}"${item[side] ? " checked" : ""}> ${label}</label>`).join("")}</div>
+      </li>`).join("")}</ul><h3 class="tt-custom-goals">Obiettivi personali</h3>`;
+  }
+  preset.onchange = event => {
+    const tick = event.target.closest("[data-preset-tick]");
+    if (!tick) return;
+    const draft = getDraft(), row = Number(tick.closest("[data-preset-row]").dataset.presetRow);
+    const ticks = currentPresetObjectives(draft).map(({a,b}, index) => index === row
+      ? {a,b,[tick.dataset.presetTick]:tick.checked} : {a,b});
+    change({presetTicks:{...draft.presetTicks,[draft.placeId]:ticks}});
+  };
   function paint() {
     const draft = getDraft(), place = getBattleplan(draft.placeId), items = currentObjectives(draft);
     select.value = place?.id ?? "";
@@ -83,7 +127,8 @@ export function bindObjectives(root, getDraft, change) {
       q("[data-plan-map-link]").href = place ? `#glory/${place.id}` : "#glory";
       q("[data-plan-image]").innerHTML = place ? `<div class="tt-map-picture" style="--dx:${place.desktop[0]}%;--dy:${place.desktop[1]}%;--mx:${place.mobile[0]}%;--my:${place.mobile[1]}%"><picture><source media="(max-width: 700px)" srcset="/glory/terre-morenti-mobile.webp"><img src="/glory/terre-morenti-desktop.webp" alt="Mappa delle Terre Morenti: ${esc(place.name)}" loading="lazy" decoding="async"></picture><span aria-hidden="true"></span></div>` : "";
     }
-    intro.hidden = items.length > 0;
+    paintPreset(draft);
+    intro.hidden = items.length > 0 || Boolean(place);
     list.innerHTML = items.map((item, index) => `<li data-objective-row="${index}">
       <p id="tt-obj-${index}">${esc(item.text)}</p>
       <div class="tt-objective-controls">

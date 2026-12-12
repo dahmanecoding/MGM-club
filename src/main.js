@@ -1,3 +1,4 @@
+import { usesTablePoints } from "./blighted-objectives.js";
 import "./overrides.css";
 import "./app.css";
 import { isApp, syncAppShell, appDisplay } from "./pwa.js";
@@ -162,13 +163,13 @@ async function matchPage(route){
   const editing=action==="edit-match";
   const memberId=currentUser.id;
   const tableDraft=action==="report" && from==="table" ? tableReportDraft(memberId,id) : null;
-  const tableScores=tableDraft && !tableDraft.glory ? totalTableScores(tableDraft) : null;
+  const tableScores=tableDraft && usesTablePoints(tableDraft) ? totalTableScores(tableDraft) : null;
   const response=editing?await supabase.from("match_results").select(resultFields).eq("id",id).single():
     await supabase.from("game_days").select("title,starts_at,venue,cancelled").eq("id",id).single();
   if(!panel.isConnected)return;
   if(response.error){content.textContent="Partita non disponibile.";return;}
   const match=editing?response.data:null,day=editing?match.day:response.data;
-  const noPoints = tableDraft?.glory===true || hasObjectiveResult(match);
+  const noPoints = (tableDraft?.glory===true && !usesTablePoints(tableDraft)) || hasObjectiveResult(match);
   if(!editing && (day.cancelled || Date.parse(day.starts_at)>Date.now())){content.textContent="Puoi registrare un risultato dopo l’inizio della giornata.";return;}
   const [members,saved,profile,chronicleRead]=await Promise.all([
     editing?{data:[]}:supabase.from("profiles").select("id,display_name").eq("approved",true).neq("id",memberId).order("display_name"),
@@ -187,14 +188,14 @@ async function matchPage(route){
     return `<fieldset><legend>${escapeHtml(label)}</legend><label>Armata usata<input name="army_${key}" list="army-options" maxlength="180" value="${escapeHtml(army)}" required></label><label data-report-points>Punti<input type="number" min="0" max="2147483647" step="1" name="points_${key}" value="${points}" required></label></fieldset>`;
   }
   content.innerHTML=`<p>${escapeHtml(day.title)} · ${escapeHtml(dateLabel(day.starts_at))} · ${escapeHtml(day.venue)}</p>
-  ${tableDraft ? `<div class="tt-report-note"><p>${noPoints?"Scegli l’esito secondo il piano di battaglia. Le spunte sono un promemoria e non vengono pubblicate.":"Punteggio riportato da Al tavolo. Rivedi il risultato prima di salvarlo."} <a href="#table">Torna ad Al tavolo</a></p>${noPoints?objectivesForReport(tableDraft):""}</div>` : ""}
+  ${tableDraft ? `<div class="tt-report-note"><p>${tableDraft.glory?"Scegli l’esito secondo il piano di battaglia. Le spunte sono un promemoria e non vengono pubblicate.":"Punteggio riportato da Al tavolo. Rivedi il risultato prima di salvarlo."} <a href="#table">Torna ad Al tavolo</a></p>${tableDraft.glory?objectivesForReport(tableDraft):""}</div>` : ""}
   <form class="match-form">
   ${editing?"":`<label>Avversario<select name="opponent" required><option value="">Scegli un socio</option>${members.data.map(p=>`<option value="${p.id}">${escapeHtml(p.display_name)}</option>`).join("")}</select></label><label>Partita tra voi in questa giornata<input name="round" type="number" min="1" max="2147483647" value="1" required></label>`}
   <datalist id="army-options">${options.map(v=>`<option value="${escapeHtml(v)}"></option>`).join("")}</datalist>
   ${side("a",a,match?.army_a,match?.points_a ?? tableScores?.a)}${side("b",b,match?.army_b,match?.points_b ?? tableScores?.b)}
   <label>Esito<select name="outcome" required><option value="" disabled>Scegli l’esito</option><option value="score" selected>Calcola dai punti</option><option value="a">Vince ${escapeHtml(a)}</option><option value="b">Vince ${escapeHtml(b)}</option><option value="draw">Pareggio</option></select></label>
   <label class="check"><input type="checkbox" name="is_path_to_glory" ${(match?.is_path_to_glory ?? tableDraft?.glory) ? "checked" : ""}> Partita Path to Glory — una vittoria apre la scelta di un luogo sulla mappa</label>
-  <label class="check" data-objective-method hidden><input type="checkbox" name="objective_result" ${noPoints || !editing ? "checked" : ""}> Referto per obiettivi (senza punti)</label>
+  <label class="check" data-objective-method hidden><input type="checkbox" name="objective_result" ${noPoints || (!editing && !tableDraft) ? "checked" : ""}> Referto per obiettivi (senza punti)</label>
   ${canChronicle ? chronicleReportFields(entry) : ""}
   <div class="cc-actions">
     <button class="button" type="submit" value="save">Salva risultato</button>
@@ -213,10 +214,10 @@ async function matchPage(route){
       field.querySelector("input").disabled=objectives;
     }
     const option=outcome.querySelector('[value="score"]');
-    option.disabled=objectives;
-    option.hidden=objectives;
-    if(objectives && outcome.value==="score")outcome.value="";
-    if(!objectives && !outcome.value)outcome.value="score";
+    option.disabled=glory;
+    option.hidden=glory;
+    if(glory && outcome.value==="score")outcome.value="";
+    if(!glory && !outcome.value)outcome.value="score";
   }
   form.elements.is_path_to_glory.addEventListener("change",syncReportMethod);
   form.elements.objective_result.addEventListener("change",syncReportMethod);
@@ -240,7 +241,7 @@ async function matchPage(route){
     const first=match?.player_a||memberId,second=match?.player_b||fields.opponent.value;
     const objectives=usesObjectives();
     const pa=objectives?null:fields.points_a.valueAsNumber,pb=objectives?null:fields.points_b.valueAsNumber;
-    if(objectives && !["a","b","draw"].includes(fields.outcome.value)){status.textContent="Scegli l’esito del piano di battaglia.";return;}
+    if(fields.is_path_to_glory.checked && !["a","b","draw"].includes(fields.outcome.value)){status.textContent="Scegli l’esito del piano di battaglia.";return;}
     const outcome=fields.outcome.value==="score"?(pa===pb?"draw":pa>pb?"a":"b"):fields.outcome.value;
     const score={army_a:fields.army_a.value.trim(),army_b:fields.army_b.value.trim(),points_a:pa,points_b:pb,winner:outcome==="draw"?null:outcome==="a"?first:second,is_path_to_glory:fields.is_path_to_glory.checked};
     if(!score.army_a || !score.army_b){status.textContent="Inserisci entrambe le armate.";return;}
