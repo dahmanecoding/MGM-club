@@ -19,7 +19,7 @@ test("scores aggregate across rounds, independent of the currently displayed rou
 });
 test("invalid saved data cannot produce negative or infinite counters",()=>{
   assert.deepEqual(normalizeTableDraft({round:-1,dayId:"bad",cp:{a:Infinity,b:42.9},rounds:[{a:-900,b:100000}],spent:["one","one",4]}),{
-    id:null,rev:0,round:1,dayId:null,heroId:null,cp:{a:0,b:42},rounds:[{a:0,b:9999},...Array.from({length:9},()=>({a:0,b:0}))],useCp:false,glory:false,spent:["one"]
+    id:null,rev:0,round:1,dayId:null,heroId:null,cp:{a:0,b:42},rounds:[{a:0,b:9999},...Array.from({length:9},()=>({a:0,b:0}))],useCp:false,glory:false,clock:null,spent:["one"]
   });
 });
 test("draft persistence is account-scoped and handoff is tied to the selected game day",()=>{
