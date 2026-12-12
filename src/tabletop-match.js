@@ -1,4 +1,5 @@
 import { warscrollCard } from "./custom-heroes.js";
+import { bindClock, clockMarkup, normalizeClock, stopClock } from "./tabletop-clock.js";
 
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const SIDES = ["a","b"];
@@ -30,6 +31,7 @@ export function normalizeTableDraft(raw={}) {
     cp:{a:int(raw.cp?.a),b:int(raw.cp?.b)},
     useCp:raw.useCp===true,
     glory:raw.glory===true,
+    clock:normalizeClock(raw.clock),
     spent:Array.isArray(raw.spent) ? [...new Set(raw.spent.filter(x=>typeof x==="string"&&x.length<=180))].slice(0,100) : []
   };
 }
@@ -116,6 +118,7 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
   };
   root.innerHTML=`<p class="tt-status" data-storage>${draft.id?"Bozza ripresa in questo browser.":"Il punteggio si salva in questo browser."}</p>
     <div class="tt-box tt-switch" data-switch hidden><p>Hai una partita già aperta. Vuoi collegare a questa bozza ${route.heroId?"l’eroe selezionato":"la giornata selezionata"}?</p><div class="tt-actions"><button class="button secondary" type="button" data-use-request>Collega alla bozza</button><button class="text-link" type="button" data-ignore-request>Continua senza cambiare</button></div></div>
+    ${clockMarkup()}
     <div class="tt-score" aria-label="Totale partita" aria-live="polite">${SIDES.map(side=>`<div><span>${LABELS[side]}</span><output data-total="${side}">0</output></div>`).join("")}</div>
     <div class="tt-box tt-round">
       <div class="tt-round-nav"><button type="button" data-round="-1" aria-label="Round precedente">‹</button><h2>Round <span data-round-number>1</span></h2><button type="button" data-round="1" aria-label="Round successivo">›</button></div>
@@ -136,6 +139,7 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
     </div>
     <button class="text-link tt-new" type="button" data-reset>Nuova partita</button>`;
   const q=selector=>root.querySelector(selector);
+  const syncClock=bindClock(q("[data-clock]"),()=>draft.clock,clock=>save({...draft,clock}));
   const syncScore = (except=null) => {
     const total=totalTableScores(draft), round=q("[data-round-number]");
     round.textContent=draft.round;
@@ -244,16 +248,16 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
     if(!draft.dayId){status.textContent="Scegli una giornata per aprire il referto.";q('[name="day"]').focus();return;}
     if(!day){status.textContent=dayLoading?"Attendi il caricamento della giornata.":"La giornata non è disponibile. Controlla la connessione o scegline un’altra.";return;}
     if(Date.parse(day.starts_at)>Date.now()){status.textContent="Puoi registrare il risultato dopo l’inizio della giornata.";return;}
-    save(draft);
+    save({...draft,clock:stopClock(draft.clock,Date.now())});
     location.hash=`report/${draft.dayId}/table`;
   };
   const canonicalize=()=>history.replaceState(null,"","#table");
   q("[data-use-request]").onclick=()=>{updateContext(route.dayId,route.heroId);requested=false;q("[data-switch]").hidden=true;canonicalize();};
   q("[data-ignore-request]").onclick=()=>{requested=false;q("[data-switch]").hidden=true;canonicalize();};
   q("[data-reset]").onclick=()=>{
-    if(!window.confirm("Azzerare il punteggio e le abilità usate? La bozza attuale verrà sostituita."))return;
+    if(!window.confirm("Azzerare il punteggio, l’orologio e le abilità usate? La bozza attuale verrà sostituita."))return;
     save({...normalizeTableDraft(),dayId:draft.dayId,heroId:draft.heroId,glory:draft.glory,useCp:draft.useCp});
-    syncScore();renderHero();
+    syncScore();syncClock();q("[data-clock]").open=false;renderHero();
     q("[data-result]").textContent="Segnapunti azzerato.";
   };
   if(!requested && (route.dayId || route.heroId)){updateContext(route.dayId,route.heroId,false);canonicalize();}
