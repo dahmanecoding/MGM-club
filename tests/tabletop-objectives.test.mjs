@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gloryLocations } from "../src/glory-path.js";
+import { blightedPlan, usesTablePoints } from "../src/blighted-objectives.js";
 import { parseTableRoute, normalizeTableDraft, readTableDraft, saveTableDraft, totalTableScores } from "../src/tabletop-match.js";
-import { currentObjectives, getBattleplan, hasObjectiveResult, normalizeObjectives, objectivePlayers, objectivesForReport, parseGloryPlaceRoute } from "../src/tabletop-objectives.js";
+import { currentObjectives, currentPresetObjectives, getBattleplan, hasObjectiveResult, normalizeObjectives, objectivePlayers, objectivesForReport, parseGloryPlaceRoute } from "../src/tabletop-objectives.js";
 
 test("each of the actual campaign pins resolves in the map and tabletop routes", () => {
   for (const { id, name } of gloryLocations) {
@@ -23,7 +24,7 @@ test("objectives are bounded and sanitize malformed rows without corrupting scor
   }});
   assert.deepEqual(Object.keys(d.objectives),["treasures"]);
   assert.deepEqual(currentObjectives(d),[{text:"Controllare il ponte",a:true,b:false},{text:"x".repeat(280),a:false,b:true}]);
-  assert.deepEqual(totalTableScores(d),{a:5,b:3});
+  assert.deepEqual(totalTableScores({...d,glory:false}),{a:5,b:3});
   assert.equal(normalizeObjectives({free:Array.from({length:28},()=>({text:"x"}))}).free.length,24);
 });
 
@@ -48,4 +49,30 @@ test("report handoff labels both players and escapes private objective text", ()
   assert.equal(hasObjectiveResult({points_a:null,points_b:null}),true);
   assert.equal(hasObjectiveResult({points_a:0,points_b:0}),false);
   assert.equal(hasObjectiveResult(null),false);
+});
+
+test("every map location has reference notes and only the four reference VP plans use campaign scores", () => {
+  for (const { id } of gloryLocations) {
+    const plan = blightedPlan(id);
+    assert.ok(plan?.outcome && plan?.setup && plan?.goals.length, id);
+  }
+  assert.deepEqual(gloryLocations.filter(place=>usesTablePoints({glory:true,placeId:place.id})).map(place=>place.id),
+    ["maze","sacrifice","creeping_roots","purity_or_decay"]);
+  assert.equal(usesTablePoints({glory:true,placeId:null}),false);
+  assert.equal(usesTablePoints({glory:false,placeId:"treasures"}),true);
+});
+
+test("normal, VP campaign and objective-only plans never share scores or completed presets implicitly", () => {
+  const d=normalizeTableDraft({glory:true,placeId:"maze",rounds:[{a:20,b:22}],
+    campaignRounds:{maze:[{a:4,b:2}],sacrifice:[{a:2,b:5}],treasures:[{a:99}]},
+    presetTicks:{maze:[{a:true,b:true},{a:"not true"},{a:true}],bogus:[{a:true}]}
+  });
+  assert.deepEqual(totalTableScores(d),{a:4,b:2});
+  assert.deepEqual(totalTableScores({...d,placeId:"sacrifice"}),{a:2,b:5});
+  assert.deepEqual(totalTableScores({...d,placeId:"treasures"}),{a:0,b:0});
+  assert.deepEqual(totalTableScores({...d,glory:false}),{a:20,b:22});
+  assert.deepEqual(Object.keys(d.presetTicks),["maze"]);
+  assert.deepEqual(currentPresetObjectives(d).map(({a,b})=>[a,b]),[[true,true],[false,false]]);
+  assert.match(objectivesForReport(d),/Entrambi/);
+  assert.equal(currentPresetObjectives({...d,placeId:"treasures"})[0].a,false);
 });
