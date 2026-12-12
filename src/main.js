@@ -7,6 +7,7 @@ import { parseHeroRoute, renderCustomHeroes } from "./custom-heroes.js";
 import "./custom-heroes.css";
 import { parseTableRoute, renderTabletopMatch, tableReportDraft, totalTableScores, clearReportedTableDraft } from "./tabletop-match.js";
 import "./tabletop-match.css";
+import { hasObjectiveResult, objectivesForReport, parseGloryPlaceRoute } from "./tabletop-objectives.js";
 import { chronicleMessage, readChronicle, chronicleReportFields, bindChronicleReport, reportChroniclePayload, mountChronicleFeed, mountChronicleInbox } from "./campaign-chronicle.js";
 import "./campaign-chronicle.css";
 import { parseBattlePhotoRoute, renderBattlePhoto } from "./battle-photo.js";
@@ -148,7 +149,7 @@ async function matchPage(route){
         }else{
           const a=row.a?.display_name||"Socio MGM", b=row.b?.display_name||"Socio MGM";
           const outcome=row.winner===null?"Pareggio":`Vince ${row.winner===row.player_a?a:b}`;
-          list.insertAdjacentHTML("beforeend",`<article><time>${escapeHtml(dateLabel(row.day.starts_at))} · ${escapeHtml(row.day.venue)}</time><h2>${escapeHtml(outcome)}</h2><p>${escapeHtml(a)} · ${escapeHtml(row.army_a)} · <strong>${row.points_a} punti</strong><br>${escapeHtml(b)} · ${escapeHtml(row.army_b)} · <strong>${row.points_b} punti</strong></p><a class="text-link" href="#edit-match/${row.id}">Modifica risultato</a>${campaignExtras(row)}</article>`);
+          list.insertAdjacentHTML("beforeend",`<article><time>${escapeHtml(dateLabel(row.day.starts_at))} · ${escapeHtml(row.day.venue)}</time><h2>${escapeHtml(outcome)}</h2><p>${escapeHtml(a)} · ${escapeHtml(row.army_a)}${hasObjectiveResult(row)?"":` · <strong>${row.points_a} punti</strong>`}<br>${escapeHtml(b)} · ${escapeHtml(row.army_b)}${hasObjectiveResult(row)?"":` · <strong>${row.points_b} punti</strong>`}</p><a class="text-link" href="#edit-match/${row.id}">Modifica risultato</a>${campaignExtras(row)}</article>`);
         }
       }
       offset+=rows.length;
@@ -161,12 +162,13 @@ async function matchPage(route){
   const editing=action==="edit-match";
   const memberId=currentUser.id;
   const tableDraft=action==="report" && from==="table" ? tableReportDraft(memberId,id) : null;
-  const tableScores=tableDraft ? totalTableScores(tableDraft) : null;
+  const tableScores=tableDraft && !tableDraft.glory ? totalTableScores(tableDraft) : null;
   const response=editing?await supabase.from("match_results").select(resultFields).eq("id",id).single():
     await supabase.from("game_days").select("title,starts_at,venue,cancelled").eq("id",id).single();
   if(!panel.isConnected)return;
   if(response.error){content.textContent="Partita non disponibile.";return;}
   const match=editing?response.data:null,day=editing?match.day:response.data;
+  const noPoints = tableDraft?.glory===true || hasObjectiveResult(match);
   if(!editing && (day.cancelled || Date.parse(day.starts_at)>Date.now())){content.textContent="Puoi registrare un risultato dopo l’inizio della giornata.";return;}
   const [members,saved,profile,chronicleRead]=await Promise.all([
     editing?{data:[]}:supabase.from("profiles").select("id,display_name").eq("approved",true).neq("id",memberId).order("display_name"),
@@ -182,16 +184,17 @@ async function matchPage(route){
   const options=[...new Set([...(saved.data||[]).map(a=>`${a.army_name} · ${a.faction}`),...armies])];
   const a=match?.a?.display_name||"Tu", b=match?.b?.display_name||"Avversario";
   function side(key,label,army="",points=""){
-    return `<fieldset><legend>${escapeHtml(label)}</legend><label>Armata usata<input name="army_${key}" list="army-options" maxlength="180" value="${escapeHtml(army)}" required></label><label>Punti<input type="number" min="0" max="2147483647" step="1" name="points_${key}" value="${points}" required></label></fieldset>`;
+    return `<fieldset><legend>${escapeHtml(label)}</legend><label>Armata usata<input name="army_${key}" list="army-options" maxlength="180" value="${escapeHtml(army)}" required></label><label data-report-points>Punti<input type="number" min="0" max="2147483647" step="1" name="points_${key}" value="${points}" required></label></fieldset>`;
   }
   content.innerHTML=`<p>${escapeHtml(day.title)} · ${escapeHtml(dateLabel(day.starts_at))} · ${escapeHtml(day.venue)}</p>
-  ${tableDraft ? '<p class="tt-report-note">Punteggio riportato da Al tavolo. Rivedi il risultato prima di salvarlo. <a href="#table">Torna al segnapunti</a></p>' : ''}
+  ${tableDraft ? `<div class="tt-report-note"><p>${noPoints?"Scegli l’esito secondo il piano di battaglia. Le spunte sono un promemoria e non vengono pubblicate.":"Punteggio riportato da Al tavolo. Rivedi il risultato prima di salvarlo."} <a href="#table">Torna ad Al tavolo</a></p>${noPoints?objectivesForReport(tableDraft):""}</div>` : ""}
   <form class="match-form">
   ${editing?"":`<label>Avversario<select name="opponent" required><option value="">Scegli un socio</option>${members.data.map(p=>`<option value="${p.id}">${escapeHtml(p.display_name)}</option>`).join("")}</select></label><label>Partita tra voi in questa giornata<input name="round" type="number" min="1" max="2147483647" value="1" required></label>`}
   <datalist id="army-options">${options.map(v=>`<option value="${escapeHtml(v)}"></option>`).join("")}</datalist>
   ${side("a",a,match?.army_a,match?.points_a ?? tableScores?.a)}${side("b",b,match?.army_b,match?.points_b ?? tableScores?.b)}
-  <label>Esito<select name="outcome"><option value="score">Calcola dai punti</option><option value="a">Vince ${escapeHtml(a)}</option><option value="b">Vince ${escapeHtml(b)}</option><option value="draw">Pareggio</option></select></label>
+  <label>Esito<select name="outcome" required><option value="" disabled>Scegli l’esito</option><option value="score" selected>Calcola dai punti</option><option value="a">Vince ${escapeHtml(a)}</option><option value="b">Vince ${escapeHtml(b)}</option><option value="draw">Pareggio</option></select></label>
   <label class="check"><input type="checkbox" name="is_path_to_glory" ${(match?.is_path_to_glory ?? tableDraft?.glory) ? "checked" : ""}> Partita Path to Glory — una vittoria apre la scelta di un luogo sulla mappa</label>
+  <label class="check" data-objective-method hidden><input type="checkbox" name="objective_result" ${noPoints || !editing ? "checked" : ""}> Referto per obiettivi (senza punti)</label>
   ${canChronicle ? chronicleReportFields(entry) : ""}
   <div class="cc-actions">
     <button class="button" type="submit" value="save">Salva risultato</button>
@@ -199,7 +202,25 @@ async function matchPage(route){
   </div><p data-report-status role="status"></p></form>
   ${campaignExtras(match,Boolean(entry))}`;
   const form=content.querySelector("form");
+  if(tableDraft?.glory && tableDraft.placeId && form.elements.chronicle_location)form.elements.chronicle_location.value=tableDraft.placeId;
   bindChronicleReport(form,entry);
+  const usesObjectives=()=>form.elements.is_path_to_glory.checked && form.elements.objective_result.checked;
+  function syncReportMethod(){
+    const objectives=usesObjectives(), glory=form.elements.is_path_to_glory.checked, outcome=form.elements.outcome;
+    form.querySelector("[data-objective-method]").hidden=!glory;
+    for(const field of form.querySelectorAll("[data-report-points]")){
+      field.hidden=objectives;
+      field.querySelector("input").disabled=objectives;
+    }
+    const option=outcome.querySelector('[value="score"]');
+    option.disabled=objectives;
+    option.hidden=objectives;
+    if(objectives && outcome.value==="score")outcome.value="";
+    if(!objectives && !outcome.value)outcome.value="score";
+  }
+  form.elements.is_path_to_glory.addEventListener("change",syncReportMethod);
+  form.elements.objective_result.addEventListener("change",syncReportMethod);
+  syncReportMethod();
   const photoSubmit=form.querySelector("[data-save-photo]");
   if(photoSubmit){
     const showPhoto=()=>{
@@ -217,7 +238,9 @@ async function matchPage(route){
     if(button.disabled || currentUser?.id!==memberId)return;
     const wantsPhoto=event.submitter?.value==="photo";
     const first=match?.player_a||memberId,second=match?.player_b||fields.opponent.value;
-    const pa=fields.points_a.valueAsNumber,pb=fields.points_b.valueAsNumber;
+    const objectives=usesObjectives();
+    const pa=objectives?null:fields.points_a.valueAsNumber,pb=objectives?null:fields.points_b.valueAsNumber;
+    if(objectives && !["a","b","draw"].includes(fields.outcome.value)){status.textContent="Scegli l’esito del piano di battaglia.";return;}
     const outcome=fields.outcome.value==="score"?(pa===pb?"draw":pa>pb?"a":"b"):fields.outcome.value;
     const score={army_a:fields.army_a.value.trim(),army_b:fields.army_b.value.trim(),points_a:pa,points_b:pb,winner:outcome==="draw"?null:outcome==="a"?first:second,is_path_to_glory:fields.is_path_to_glory.checked};
     if(!score.army_a || !score.army_b){status.textContent="Inserisci entrambe le armate.";return;}
@@ -416,9 +439,9 @@ function renderHome() {
   if (!isApp()) loadHomeGames();
 }
 
-async function renderGloryPage() {
+async function renderGloryPage(initialPlace = null) {
   const token = appRenderToken;
-  renderedView = "glory";
+  renderedView = initialPlace ? `glory/${initialPlace}` : "glory";
   footer.hidden = isApp();
   main.innerHTML = `<section class="glory-page">
     <a class="text-link" href="#home">← Torna alla mappa</a>
@@ -463,7 +486,7 @@ async function renderGloryPage() {
   const pins = [...main.querySelectorAll(".glory-pin")];
   const usedWins = new Set(choices.map(choice => choice.match_id));
   const hasUnusedWin = results.some(row => row.winner === currentUser?.id && row.is_path_to_glory && !usedWins.has(row.id));
-  let activePlace = hasUnusedWin ? gloryState(gloryLocations, choices).find(place => place.status === "available")?.id : null;
+  let activePlace = initialPlace || (hasUnusedWin ? gloryState(gloryLocations, choices).find(place => place.status === "available")?.id : null);
   function paintMap() {
     const state = gloryState(gloryLocations, choices);
     pins.forEach(pin => {
@@ -484,7 +507,7 @@ async function renderGloryPage() {
       : place.status === "locked" ? '<p class="glory-state">Luogo bloccato: prosegui dal luogo collegato del livello precedente.</p>'
       : !wins.length ? '<p class="glory-state">Percorso aperto: registra una vittoria Path to Glory per scegliere questo luogo.</p><a class="text-link" href="#my-games">Vedi le tue partite</a>'
       : `${selector}<button class="button" type="button" id="glory-claim">Scegli questo luogo ${icon("arrow")}</button><p id="glory-claim-status" role="status"></p>`;
-    detail.innerHTML = `<div><p class="eyebrow">Tappa ${place.tier + 1} di 6</p><h2>${escapeHtml(place.name)}</h2><p><strong>Hanno scelto questo luogo:</strong> ${names.length ? names.join(", ") : "Ancora nessuno"}</p></div><div class="glory-place-action">${action}</div>${canReadChronicles ? '<section class="cc-location"><h3>Battaglie giocate qui</h3><div data-place-battles></div></section>' : ""}`;
+    detail.innerHTML = `<div><p class="eyebrow">Tappa ${place.tier + 1} di 6</p><h2>${escapeHtml(place.name)}</h2><p><strong>Hanno scelto questo luogo:</strong> ${names.length ? names.join(", ") : "Ancora nessuno"}</p></div><div class="glory-place-action">${action}<a class="text-link" href="#table/glory/${place.id}">Usa il piano in Al tavolo</a></div>${canReadChronicles ? '<section class="cc-location"><h3>Battaglie giocate qui</h3><div data-place-battles></div></section>' : ""}`;
     const battles=detail.querySelector("[data-place-battles]");
     if(battles)mountChronicleFeed(battles,supabase,{locationId:place.id});
     detail.querySelector("[data-glory-login]")?.addEventListener("click", () => { matchReturnRoute = "glory"; });
@@ -507,7 +530,7 @@ async function renderGloryPage() {
     });
   }
   pins.forEach(pin => pin.addEventListener("click", () => { activePlace = pin.dataset.place; paintMap(); if (matchMedia("(max-width: 700px)").matches) detail.scrollIntoView({behavior:"smooth",block:"nearest"}); }));
-  if (mapError) detail.innerHTML = '<p role="alert">Non riesco a caricare il percorso in questo momento.</p>';
+  if (mapError && !activePlace) detail.innerHTML = '<p role="alert">Non riesco a caricare il percorso in questo momento.</p>';
   else paintMap();
   if (!currentUser) {
     content.innerHTML = '<p>Accedi per vedere le tue partite e i luoghi scelti.</p><a class="button" data-glory-login href="#account">Accedi all’area soci</a>';
@@ -533,7 +556,7 @@ async function renderGloryPage() {
       const ownPoints = first ? row.points_a : row.points_b;
       const otherPoints = first ? row.points_b : row.points_a;
       const outcome = row.winner === null ? "Pareggio" : row.winner === currentUser.id ? "Vittoria" : "Sconfitta";
-      return `<article class="glory-battle"><div><time>${row.day?.starts_at ? escapeHtml(dateLabel(row.day.starts_at)) : "Data non disponibile"}</time><h3>${escapeHtml(mine)} <span>contro ${escapeHtml(opponent)}</span></h3><p>${escapeHtml(row.day?.venue || "MGM")} · ${ownPoints} a ${otherPoints} punti${row.is_path_to_glory ? " · Path to Glory" : ""}</p></div><div><strong>${outcome}</strong><a class="text-link" href="#edit-match/${row.id}">Apri risultato</a></div></article>`;
+      return `<article class="glory-battle"><div><time>${row.day?.starts_at ? escapeHtml(dateLabel(row.day.starts_at)) : "Data non disponibile"}</time><h3>${escapeHtml(mine)} <span>contro ${escapeHtml(opponent)}</span></h3><p>${escapeHtml(row.day?.venue || "MGM")}${hasObjectiveResult(row)?"":` · ${ownPoints} a ${otherPoints} punti`}${row.is_path_to_glory ? " · Path to Glory" : ""}</p></div><div><strong>${outcome}</strong><a class="text-link" href="#edit-match/${row.id}">Apri risultato</a></div></article>`;
     }).join("")}</div>`;
   };
   content.querySelector("#glory-army").addEventListener("change", paint);
@@ -916,6 +939,12 @@ function renderForHash() {
     window.scrollTo(0,0);
     return;
   }
+  const gloryPlace=parseGloryPlaceRoute(id);
+  if(gloryPlace){
+    if(renderedView!==id)renderGloryPage(gloryPlace);
+    window.scrollTo(0,0);
+    return;
+  }
   const pageViews = { account: renderAccount, dashboard: renderMemberDashboard, admin: renderAdmin, glory: renderGloryPage, privacy: renderPrivacy, reset: renderReset };
   if (pageViews[id]) {
     if (renderedView !== id) pageViews[id]();
@@ -960,7 +989,7 @@ supabase.auth.onAuthStateChange((event, session) => {
   else if (["#dashboard", "#account", "#admin"].includes(location.hash)) renderForHash();
   else if (previousMember !== currentUser?.id &&
     (["#glory","#my-games"].includes(location.hash) || /^#(?:report|edit-match)\//.test(location.hash) ||
-      parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)) ||
+      parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)) || parseGloryPlaceRoute(location.hash.slice(1)) ||
       parseBattlePhotoRoute(location.hash.slice(1)) || parseHeroDiaryRoute(location.hash.slice(1)))) {
     renderedView="";
     queueMicrotask(renderForHash);

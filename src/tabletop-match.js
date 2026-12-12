@@ -1,5 +1,6 @@
 import { warscrollCard } from "./custom-heroes.js";
 import { bindClock, clockMarkup, normalizeClock, stopClock } from "./tabletop-clock.js";
+import { bindObjectives, getBattleplan, normalizeObjectives, objectiveMarkup } from "./tabletop-objectives.js";
 
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const SIDES = ["a","b"];
@@ -15,6 +16,8 @@ const fallback = new Map();
 
 export function parseTableRoute(route) {
   if(route==="table") return {};
+  const place=/^table\/glory\/([a-z_]+)$/.exec(route)?.[1];
+  if(getBattleplan(place))return {placeId:place};
   const match = /^table\/(day|hero)\/([a-f0-9-]+)$/i.exec(route);
   return match && UUID.test(match[2]) ? {[match[1].toLowerCase()+"Id"]:match[2].toLowerCase()} : null;
 }
@@ -32,6 +35,8 @@ export function normalizeTableDraft(raw={}) {
     useCp:raw.useCp===true,
     glory:raw.glory===true,
     clock:normalizeClock(raw.clock),
+    placeId:getBattleplan(raw.placeId)?.id ?? null,
+    objectives:normalizeObjectives(raw.objectives),
     spent:Array.isArray(raw.spent) ? [...new Set(raw.spent.filter(x=>typeof x==="string"&&x.length<=180))].slice(0,100) : []
   };
 }
@@ -118,13 +123,15 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
   };
   root.innerHTML=`<p class="tt-status" data-storage>${draft.id?"Bozza ripresa in questo browser.":"Il punteggio si salva in questo browser."}</p>
     <div class="tt-box tt-switch" data-switch hidden><p>Hai una partita già aperta. Vuoi collegare a questa bozza ${route.heroId?"l’eroe selezionato":"la giornata selezionata"}?</p><div class="tt-actions"><button class="button secondary" type="button" data-use-request>Collega alla bozza</button><button class="text-link" type="button" data-ignore-request>Continua senza cambiare</button></div></div>
+    <fieldset class="tt-mode"><legend>Modalità di gioco</legend><label><input type="radio" name="table-mode" value="normal"> Partita normale</label><label><input type="radio" name="table-mode" value="glory"> Path to Glory</label></fieldset>
     ${clockMarkup()}
-    <div class="tt-score" aria-label="Totale partita" aria-live="polite">${SIDES.map(side=>`<div><span>${LABELS[side]}</span><output data-total="${side}">0</output></div>`).join("")}</div>
+    <div class="tt-score" data-points aria-label="Totale partita" aria-live="polite">${SIDES.map(side=>`<div><span>${LABELS[side]}</span><output data-total="${side}">0</output></div>`).join("")}</div>
     <div class="tt-box tt-round">
       <div class="tt-round-nav"><button type="button" data-round="-1" aria-label="Round precedente">‹</button><h2>Round <span data-round-number>1</span></h2><button type="button" data-round="1" aria-label="Round successivo">›</button></div>
-      <div class="tt-two">${SIDES.map(side=>`<div><p>${LABELS[side]}</p>${counter("vp",side,`Punti del round · ${LABELS[side]}`)}</div>`).join("")}</div>
-      <details class="tt-breakdown"><summary>Punteggio per round</summary><ol data-breakdown></ol></details>
+      <div class="tt-two" data-points>${SIDES.map(side=>`<div><p>${LABELS[side]}</p>${counter("vp",side,`Punti del round · ${LABELS[side]}`)}</div>`).join("")}</div>
+      <details class="tt-breakdown" data-points><summary>Punteggio per round</summary><ol data-breakdown></ol></details>
     </div>
+    ${objectiveMarkup()}
     <div class="tt-box">
       <label class="tt-check"><input type="checkbox" name="useCp"${checked(draft.useCp)}> Mostra punti comando</label>
       <div class="tt-two tt-command" data-cp hidden>${SIDES.map(side=>`<div><p>${LABELS[side]}</p>${counter("cp",side,`Punti comando · ${LABELS[side]}`)}</div>`).join("")}</div>
@@ -133,13 +140,23 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
     <div class="tt-box tt-finish">
       <h2>Referto</h2>
       <label>Giornata di gioco<select name="day"><option value="">Caricamento…</option></select></label>
-      <label class="tt-check"><input type="checkbox" name="glory"${checked(draft.glory)}> Partita Path to Glory</label>
       <button class="button" data-finish type="button">Termina partita</button>
       <p data-result role="status">Potrai rivedere il risultato prima di salvarlo.</p>
     </div>
     <button class="text-link tt-new" type="button" data-reset>Nuova partita</button>`;
   const q=selector=>root.querySelector(selector);
   const syncClock=bindClock(q("[data-clock]"),()=>draft.clock,clock=>save({...draft,clock}));
+  const objectives=bindObjectives(q("[data-objectives]"),()=>draft,patch=>save({...draft,...patch}));
+  function syncMode() {
+    q(`[name="table-mode"][value="${draft.glory?"glory":"normal"}"]`).checked=true;
+    for(const element of root.querySelectorAll("[data-points]"))element.hidden=draft.glory;
+    objectives.paint();
+  }
+  for(const radio of root.querySelectorAll('[name="table-mode"]'))radio.onchange=()=>{
+    if(!radio.checked)return;
+    save({...draft,glory:radio.value==="glory"});
+    syncMode();
+  };
   const syncScore = (except=null) => {
     const total=totalTableScores(draft), round=q("[data-round-number]");
     round.textContent=draft.round;
@@ -170,7 +187,7 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
   const updateContext = (newDay,newHero,reloadHero=true) => {
     const heroChanged=newHero && newHero!==draft.heroId;
     save({...draft,dayId:newDay??draft.dayId,heroId:newHero??draft.heroId,glory:heroChanged?true:draft.glory,spent:heroChanged?[]:draft.spent});
-    q('[name="glory"]').checked=draft.glory;
+    syncMode();
     syncDays();
     if(heroChanged && reloadHero) void loadHero();
   };
@@ -241,7 +258,6 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
     syncScore();
   });
   q('[name="useCp"]').onchange=e=>{save({...draft,useCp:e.currentTarget.checked});syncScore();};
-  q('[name="glory"]').onchange=e=>save({...draft,glory:e.currentTarget.checked});
   q('[name="day"]').onchange=e=>{save({...draft,dayId:e.currentTarget.value||null});q("[data-result]").textContent="Potrai rivedere il risultato prima di salvarlo.";};
   q("[data-finish]").onclick=()=>{
     const status=q("[data-result]"), day=lookup();
@@ -255,13 +271,15 @@ export async function renderTabletopMatch({main,user,route,supabase,calendarPage
   q("[data-use-request]").onclick=()=>{updateContext(route.dayId,route.heroId);requested=false;q("[data-switch]").hidden=true;canonicalize();};
   q("[data-ignore-request]").onclick=()=>{requested=false;q("[data-switch]").hidden=true;canonicalize();};
   q("[data-reset]").onclick=()=>{
-    if(!window.confirm("Azzerare il punteggio, l’orologio e le abilità usate? La bozza attuale verrà sostituita."))return;
-    save({...normalizeTableDraft(),dayId:draft.dayId,heroId:draft.heroId,glory:draft.glory,useCp:draft.useCp});
-    syncScore();syncClock();q("[data-clock]").open=false;renderHero();
+    if(!window.confirm("Azzerare il punteggio, gli obiettivi, l’orologio e le abilità usate? La bozza attuale verrà sostituita."))return;
+    save({...normalizeTableDraft(),dayId:draft.dayId,heroId:draft.heroId,glory:draft.glory,placeId:draft.placeId,useCp:draft.useCp});
+    syncScore();objectives.reset();syncClock();q("[data-clock]").open=false;renderHero();
     q("[data-result]").textContent="Segnapunti azzerato.";
   };
   if(!requested && (route.dayId || route.heroId)){updateContext(route.dayId,route.heroId,false);canonicalize();}
+  if(route.placeId){save({...draft,placeId:route.placeId,glory:true});canonicalize();}
   q("[data-switch]").hidden=!requested;
+  syncMode();
   syncScore();
   await Promise.all([loadDays(),loadHero()]);
 }
