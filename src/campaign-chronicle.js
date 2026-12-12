@@ -1,3 +1,4 @@
+import { hasObjectiveResult } from "./tabletop-objectives.js";
 import { gloryLocations } from "./glory-path.js";
 import { battlePhotoThumb, bindDeferredBattlePhotos, mountBattlePhotoInbox } from "./battle-photo.js";
 
@@ -65,7 +66,7 @@ function battleCard(row,{showLocation=true}={}) {
   const outcome=row.outcome==="draw" ? "Pareggio" : `Vince ${row.outcome==="a" ? row.army_a : row.army_b}`;
   return `<article class="cc-card">
     <p class="cc-card-meta">${showLocation ? `${esc(locName(row.location_id))} · ` : ""}${esc(row.venue)} · ${esc(dateText(row.played_at))}</p>
-    <h3>${esc(row.army_a)} <span class="cc-score">${esc(row.points_a)}–${esc(row.points_b)}</span> ${esc(row.army_b)}</h3>
+    <h3>${esc(row.army_a)} <span class="cc-score">${hasObjectiveResult(row) ? "contro" : `${esc(row.points_a)}–${esc(row.points_b)}`}</span> ${esc(row.army_b)}</h3>
     <p class="cc-outcome">${esc(outcome)}</p>
     ${row.recap ? wrap(row.recap,"cc-recap") : ""}
     ${battlePhotoThumb(row.photo_path)}

@@ -1,3 +1,4 @@
+import { hasObjectiveResult } from "./tabletop-objectives.js";
 import { gloryLocations } from "./glory-path.js";
 
 export const BATTLE_PHOTO_BUCKET = "mgm-battle-photos";
@@ -202,7 +203,7 @@ export async function renderBattlePhoto({main,user,route,supabase,onLogin}) {
     const canReview=state==="pending"&&!mine;
     root.innerHTML=`<article class="bp-panel">
       <p class="bp-location">${esc(locName(current.location_id))}</p>
-      <h2>${esc(current.army_a)} ${esc(current.points_a)}–${esc(current.points_b)} ${esc(current.army_b)}</h2>
+      <h2>${esc(current.army_a)} ${hasObjectiveResult(current) ? "contro" : `${esc(current.points_a)}–${esc(current.points_b)}`} ${esc(current.army_b)}</h2>
       <p>${statuses[state] ?? "Puoi aggiungere una sola foto a questa cronaca."}</p>
       ${visibleStates.has(state) ? '<img class="bp-large" alt="Foto della battaglia da rivedere" data-bp-current hidden><p data-bp-image-info>Caricamento foto…</p>' : ''}
       ${canChoose ? '<div class="bp-picker"><label>Scegli una foto <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" data-bp-input></label><p>Scegli una foto del tavolo senza volti o dati personali. Verrà mostrata solo ai soci approvati, dopo il consenso dell’altro giocatore.</p><img class="bp-large" alt="Anteprima privata della foto" data-bp-preview hidden><button type="button" class="button" data-bp-upload disabled>Invia per conferma</button></div>' : ''}
