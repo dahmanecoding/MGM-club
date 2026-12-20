@@ -18,6 +18,7 @@ import { parseHeroDiaryRoute, renderHeroDiary } from "./hero-diary.js";
 const armies = ["Cities of Sigmar", "Daughters of Khaine", "Idoneth Deepkin", "Kharadron Overlords", "Khazalite Holds", "Lumineth Realm-lords", "Seraphon", "Stormcast Eternals", "Sylvaneth", "Blades of Khorne", "Disciples of Tzeentch", "Hedonites of Slaanesh", "Helsmiths of Hashut", "Maggotkin of Nurgle", "Skaven", "Slaves to Darkness", "Flesh-eater Courts", "Nighthaunt", "Ossiarch Bonereapers", "Soulblight Gravelords", "Gloomspite Gitz", "Ironjawz", "Kruleboyz", "Ogor Mawtribes", "Sons of Behemat"];
 let currentUser = null;
 let currentStaff = null;
+let staffSessionVersion = 0;
 let staffAccessError = null;
 let appReturnRoute = "profile";
 let matchReturnRoute = "";
@@ -292,7 +293,10 @@ function canManage(staff, capability) {
 
 async function loadCurrentStaff() {
   if (!currentUser) { currentStaff = null; staffAccessError = null; return null; }
-  const { data, error } = await supabase.from("staff").select("role,manage_requests,manage_events,manage_members").eq("user_id", currentUser.id).maybeSingle();
+  const memberId = currentUser.id;
+  const version = staffSessionVersion;
+  const { data, error } = await supabase.from("staff").select("role,manage_requests,manage_events,manage_members").eq("user_id", memberId).maybeSingle();
+  if (version !== staffSessionVersion || currentUser?.id !== memberId) return null;
   staffAccessError = error;
   currentStaff = error ? null : data;
   return currentStaff;
@@ -984,17 +988,34 @@ supabase.auth.getSession().then(({ data }) => {
 supabase.auth.onAuthStateChange((event, session) => {
   const previousMember = currentUser?.id;
   currentUser = session?.user || null;
-  if (!currentUser) { currentStaff = null; staffAccessError = null; }
-  else loadCurrentStaff();
-  if (event === "PASSWORD_RECOVERY") location.hash = "reset";
-  else if (["#dashboard", "#account", "#admin"].includes(location.hash)) renderForHash();
-  else if (previousMember !== currentUser?.id &&
-    (["#glory","#my-games"].includes(location.hash) || /^#(?:report|edit-match)\//.test(location.hash) ||
-      parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)) || parseGloryPlaceRoute(location.hash.slice(1)) ||
-      parseBattlePhotoRoute(location.hash.slice(1)) || parseHeroDiaryRoute(location.hash.slice(1)))) {
-    renderedView="";
-    queueMicrotask(renderForHash);
+  const memberId = currentUser?.id;
+  const memberChanged = previousMember !== memberId;
+  if (memberChanged || !currentUser) {
+    if (memberChanged) staffSessionVersion++;
+    currentStaff = null;
+    staffAccessError = null;
   }
+  // Focus can re-emit SIGNED_IN for the same session. Don't remount a draft
+  // or request staff data again just because its access token rotated.
+  if (!memberChanged && (event === "TOKEN_REFRESHED" || event === "SIGNED_IN" || event === "INITIAL_SESSION")) return;
+  const version = staffSessionVersion;
+  // Let Supabase finish its auth event and release its session lock first.
+  // Route rendering can also make authenticated requests, so defer it too.
+  setTimeout(() => {
+    if (version !== staffSessionVersion || currentUser?.id !== memberId) return;
+    if (currentUser) void loadCurrentStaff();
+    if (event === "PASSWORD_RECOVERY") location.hash = "reset";
+    else if (["#dashboard","#account","#admin"].includes(location.hash)) renderForHash();
+    else if (memberChanged &&
+      (["#profile","#armies","#create","#glory","#my-games"].includes(location.hash) ||
+        /^#(?:report|edit-match)\//.test(location.hash) ||
+        parseHeroRoute(location.hash.slice(1)) || parseTableRoute(location.hash.slice(1)) ||
+        parseGloryPlaceRoute(location.hash.slice(1)) || parseBattlePhotoRoute(location.hash.slice(1)) ||
+        parseHeroDiaryRoute(location.hash.slice(1)))) {
+      renderedView = "";
+      renderForHash();
+    }
+  }, 0);
 });
 
 const appNav = document.createElement("nav");
