@@ -1,3 +1,4 @@
+import { damageCalculatorMarkup, bindDamageCalculator } from "./tabletop-damage.js";
 import { blightedPlan, usesTablePoints } from "./blighted-objectives.js";
 import { warscrollCard } from "./custom-heroes.js";
 import { bindClock, clockMarkup, normalizeClock, stopClock } from "./tabletop-clock.js";
@@ -119,8 +120,9 @@ function counter(kind,side,label) {
 export async function renderTabletopMatch({main,user,route,supabase,calendarPage,dateLabel,onLogin}) {
   const panel=document.createElement("section");
   panel.className="tt-page";
-  panel.innerHTML=`<nav class="tt-nav" aria-label="Navigazione partita"><a href="#games">← Giornate</a><a href="#my-heroes">I miei eroi</a><a href="#my-games">Le mie partite</a></nav><h1>Al tavolo</h1><div class="tt-content"></div>`;
+  panel.innerHTML=`<nav class="tt-nav" aria-label="Navigazione partita"><a href="#games">← Giornate</a><a href="#my-heroes">I miei eroi</a><a href="#my-games">Le mie partite</a></nav><h1>Al tavolo</h1>${damageCalculatorMarkup()}<div class="tt-content"></div>`;
   main.replaceChildren(panel);
+  bindDamageCalculator(panel.querySelector("[data-damage-calculator]"));
   const root=panel.querySelector(".tt-content");
   if(!user){
     root.innerHTML='<div class="tt-box"><p>Accedi per aprire il tuo segnapunti.</p><a class="button" href="#account">Accedi</a></div>';
