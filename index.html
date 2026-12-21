@@ -15,6 +15,13 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://mgmfaenza.com/icons/mgm-share.png" />
     <link rel="stylesheet" href="/reference.css" />
+    <style>
+      .app-launch:not([hidden]) {
+        position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+        background: #171b19; pointer-events: none;
+      }
+      .app-launch img { display: block; width: clamp(148px, 42vw, 232px); height: auto; }
+    </style>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
@@ -43,5 +50,38 @@
       <details class="club-credits"><summary>Crediti</summary><p>Club indipendente di appassionati. Warhammer e Age of Sigmar appartengono ai rispettivi titolari.</p></details>
     </footer>
     <div id="notice" role="status" class="notice" hidden></div>
+    <div id="app-launch" class="app-launch" aria-hidden="true" hidden>
+      <img src="/icons/mgm-crest.png" width="800" height="611" alt="" />
+    </div>
+    <script id="app-launch-script">
+      (() => {
+        const query = new URLSearchParams(location.search);
+        if (query.has('recovery') || (location.hash && location.hash !== '#home')) return;
+        if (!matchMedia('(display-mode: standalone)').matches &&
+            navigator.standalone !== true && query.get('app') !== '1') return;
+        const splash = document.getElementById('app-launch');
+        const main = document.getElementById('main');
+        const minTime = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 360;
+        const shownAt = performance.now();
+        let finishTimer;
+        const observer = new MutationObserver(onContent);
+        const deadline = setTimeout(finish, 1400);
+        function finish() {
+          splash.hidden = true;
+          observer.disconnect();
+          clearTimeout(deadline);
+          clearTimeout(finishTimer);
+        }
+        function onContent() {
+          if (!main.childElementCount || finishTimer !== undefined) return;
+          finishTimer = setTimeout(finish, Math.max(0, minTime - (performance.now() - shownAt)));
+        }
+        addEventListener('hashchange', finish, { once: true });
+        addEventListener('pagehide', finish, { once: true });
+        observer.observe(main, { childList: true });
+        splash.hidden = false;
+        onContent();
+      })();
+    </script>
   </body>
 </html>
