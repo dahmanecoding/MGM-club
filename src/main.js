@@ -2,7 +2,8 @@ import { usesTablePoints } from "./blighted-objectives.js";
 import "./overrides.css";
 import "./app.css";
 import { isApp, syncAppShell, appDisplay } from "./pwa.js";
-import { supabase } from "./supabase.js";
+import { supabase, passwordRecoveryLanding } from "./supabase.js";
+import { passwordRecoveryRedirect } from "./recovery-route.js";
 import { gloryLocations, gloryState } from "./glory-path.js";
 import { parseHeroRoute, renderCustomHeroes } from "./custom-heroes.js";
 import "./custom-heroes.css";
@@ -17,6 +18,8 @@ import { parseHeroDiaryRoute, renderHeroDiary } from "./hero-diary.js";
 
 const armies = ["Cities of Sigmar", "Daughters of Khaine", "Idoneth Deepkin", "Kharadron Overlords", "Khazalite Holds", "Lumineth Realm-lords", "Seraphon", "Stormcast Eternals", "Sylvaneth", "Blades of Khorne", "Disciples of Tzeentch", "Hedonites of Slaanesh", "Helsmiths of Hashut", "Maggotkin of Nurgle", "Skaven", "Slaves to Darkness", "Flesh-eater Courts", "Nighthaunt", "Ossiarch Bonereapers", "Soulblight Gravelords", "Gloomspite Gitz", "Ironjawz", "Kruleboyz", "Ogor Mawtribes", "Sons of Behemat"];
 let currentUser = null;
+let authReady = false;
+let recoveryMemberId = null;
 let currentStaff = null;
 let staffSessionVersion = 0;
 let staffAccessError = null;
@@ -610,7 +613,7 @@ function renderAccount() {
     const email = document.querySelector("#auth-form").elements.email.value.trim();
     const result = document.querySelector("#auth-result");
     if (!email) { result.textContent = "Inserisci la tua email prima di richiedere il recupero."; return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${location.pathname}#reset` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: passwordRecoveryRedirect(location.href) });
     result.textContent = error ? error.message : "Se l’indirizzo è registrato, riceverai un link per reimpostare la password.";
   });
 }
@@ -820,8 +823,16 @@ function renderPrivacy() {
 }
 
 function renderReset() {
-  main.innerHTML = `<section class="reading"><h1>Una nuova password.</h1><form id="reset-form" class="editor"><label>Nuova password<input name="password" type="password" minlength="10" required autocomplete="new-password" /></label><button class="button">Aggiorna password</button><p id="reset-result" role="status"></p></form></section>`;
   renderedView = "reset";
+  if (!authReady && !recoveryMemberId) {
+    main.innerHTML = '<section class="reading"><h1>Una nuova password.</h1><p role="status">Verifica del link in corso…</p></section>';
+    return;
+  }
+  if (!currentUser || (passwordRecoveryLanding && recoveryMemberId !== currentUser.id)) {
+    main.innerHTML = '<section class="reading"><h1>Una nuova password.</h1><p role="alert">Il link non è valido, è scaduto o è già stato usato. Richiedine uno nuovo e apri solo l’ultima email.</p><a class="button" href="#account">Torna all’accesso</a></section>';
+    return;
+  }
+  main.innerHTML = `<section class="reading"><h1>Una nuova password.</h1><form id="reset-form" class="editor"><label>Nuova password<input name="password" type="password" minlength="10" required autocomplete="new-password" /></label><button class="button">Aggiorna password</button><p id="reset-result" role="status"></p></form></section>`;
   document.querySelector("#reset-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const password = event.currentTarget.elements.password.value;
@@ -905,6 +916,7 @@ function bindHomeInteractions() {
 
 function renderForHash() {
   let id = location.hash.slice(1) || "home";
+  if (passwordRecoveryLanding && (id === "home" || !authReady)) id = "reset";
   if (isApp() && id === "dashboard") id = "profile";
   if (isApp() && ["main", "club", "beginner"].includes(id)) id = "home";
   document.body.dataset.appSection = id;
@@ -981,15 +993,23 @@ document.addEventListener("click", (event) => {
 window.addEventListener("hashchange", renderForHash);
 supabase.auth.getSession().then(({ data }) => {
   currentUser = data.session?.user || null;
-  return loadCurrentStaff();
-}).then(() => {
-  renderForHash();
+}).finally(() => {
+  authReady = true;
+  if (passwordRecoveryLanding || location.hash === "#reset") {
+    renderedView = "";
+    location.hash = "reset";
+    renderForHash();
+  } else {
+    void loadCurrentStaff().then(renderForHash);
+  }
 });
 supabase.auth.onAuthStateChange((event, session) => {
   const previousMember = currentUser?.id;
   currentUser = session?.user || null;
   const memberId = currentUser?.id;
   const memberChanged = previousMember !== memberId;
+  if (event === "PASSWORD_RECOVERY") recoveryMemberId = memberId ?? null;
+  else if (recoveryMemberId && memberId !== recoveryMemberId) recoveryMemberId = null;
   if (memberChanged || !currentUser) {
     if (memberChanged) staffSessionVersion++;
     currentStaff = null;
@@ -1004,8 +1024,11 @@ supabase.auth.onAuthStateChange((event, session) => {
   setTimeout(() => {
     if (version !== staffSessionVersion || currentUser?.id !== memberId) return;
     if (currentUser) void loadCurrentStaff();
-    if (event === "PASSWORD_RECOVERY") location.hash = "reset";
-    else if (["#dashboard","#account","#admin"].includes(location.hash)) renderForHash();
+    if (event === "PASSWORD_RECOVERY") {
+      renderedView = "";
+      location.hash = "reset";
+      renderForHash();
+    } else if (["#dashboard","#account","#admin"].includes(location.hash)) renderForHash();
     else if (memberChanged &&
       (["#profile","#armies","#create","#glory","#my-games"].includes(location.hash) ||
         /^#(?:report|edit-match)\//.test(location.hash) ||
