@@ -23,3 +23,29 @@ test("diary payload declines blank content, bogus links, fractional and overflow
 test("private diary text is safe when placed on the page",()=>{
   assert.equal(escapeDiary('<img onerror="x">'),'&lt;img onerror=&quot;x&quot;&gt;');
 });
+
+import { fameCharacterKey, famePayload, fameBalance } from "../src/hero-diary-data.js";
+test("character identities are stable for saved heroes and recurring manual characters",()=>{
+  assert.equal(fameCharacterKey(hero.toUpperCase(),"New Name"),"hero:"+hero);
+  assert.equal(fameCharacterKey(null,"  Lord of Blights "),"name:lord of blights");
+  assert.notEqual(fameCharacterKey(hero,"Lord"),fameCharacterKey(null,"Lord"));
+});
+test("fame records gained points and each purchase independently, including prior savings",()=>{
+  const values={characterKey:fameCharacterKey(hero,"Lord"),characterName:" Lord ",earned:"2",spending:[{points:"4",target:" New ability "},{points:"1",target:" Companion "}]};
+  const {entry}=famePayload(values,{matchId:match});
+  assert.deepEqual(entry,{match_id:match,character_key:"hero:"+hero,character_name:"Lord",earned:2,spending:[{points:4,target:"New ability"},{points:1,target:"Companion"}]});
+  assert.equal(fameBalance({earned:12,spent:5}),7);
+  assert.equal(fameBalance({earned:2,spent:5}),-3);
+});
+test("zero earned and no purchases is a valid participation record",()=>{
+  const {entry}=famePayload({characterKey:"name:lord",characterName:"Lord",earned:"0",spending:[]},{matchId:match});
+  assert.equal(entry.earned,0);assert.deepEqual(entry.spending,[]);
+});
+test("fame declines malformed character, match, points, and unnamed purchases",()=>{
+  const valid={characterKey:"name:lord",characterName:"Lord",earned:"2",spending:[]};
+  for(const earned of ["-1","1.5","1e2","10000",""])assert.ok(famePayload({...valid,earned},{matchId:match}).error);
+  for(const points of ["0","-1","1.5","1e2","10000",""])assert.ok(famePayload({...valid,spending:[{points,target:"Skill"}]},{matchId:match}).error);
+  assert.ok(famePayload({...valid,spending:[{points:"1",target:" "}]},{matchId:match}).error);
+  assert.ok(famePayload({...valid,characterKey:"hero:bad"},{matchId:match}).error);
+  assert.ok(famePayload(valid,{matchId:"bogus"}).error);
+});
