@@ -573,7 +573,7 @@ async function renderGloryPage(initialPlace = null) {
 
 function renderAccount() {
   if (currentUser) { location.hash = matchReturnRoute || (armyDraft ? "home" : isApp() ? appReturnRoute : "dashboard"); matchReturnRoute = ""; return; }
-  main.innerHTML = `<section class="account-page"><div><h1>Ci vediamo<br /><em>al tavolo.</em></h1><p>Accedi per organizzare le giornate, partecipare alle partite e gestire le tue armate.</p><p>Vuoi solo provare? <a href="#contact">Scrivici senza creare un account.</a></p></div><form id="auth-form" class="editor"><h2>Area soci</h2><label>Email<input name="email" type="email" autocomplete="email" required /></label><label>Password<input name="password" type="password" autocomplete="current-password" minlength="1" required /></label><label>Nome nel club (per registrarti)<input name="name" maxlength="80" autocomplete="nickname" /></label><button class="button" name="action" value="login">Accedi</button><button class="button secondary" name="action" value="signup">Crea un account</button><button class="text-link" type="button" id="forgot">Password dimenticata?</button><p id="auth-result" role="status"></p><small>Gli account nuovi attendono l’approvazione del club. <a href="#privacy">Informazioni sui dati</a>.</small></form></section>`;
+  main.innerHTML = `<section class="account-page"><div><h1>Ci vediamo<br /><em>al tavolo.</em></h1><p>Accedi per organizzare le giornate, partecipare alle partite e gestire le tue armate.</p><p>Vuoi solo provare? <a href="#contact">Scrivici senza creare un account.</a></p></div><form id="auth-form" class="editor"><h2>Area soci</h2><label>Email<input name="email" type="email" autocomplete="email" required /></label><label>Password<input name="password" type="password" autocomplete="current-password" minlength="1" required /></label><label>Nome nel club (per registrarti)<input name="name" maxlength="80" autocomplete="nickname" /></label><button class="button" name="action" value="login">Accedi</button><button class="button secondary" name="action" value="signup">Crea un account</button><button class="text-link" type="button" id="forgot">Password dimenticata?</button><button class="text-link" type="button" id="resend-confirmation">Invia di nuovo l’email di conferma</button><p id="auth-result" role="status"></p><small>Gli account nuovi attendono l’approvazione del club. <a href="#privacy">Informazioni sui dati</a>.</small></form></section>`;
   renderedView = "account";
   document.querySelector("#auth-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -589,7 +589,7 @@ function renderAccount() {
     let response;
     try {
       response = buttonValue === "signup"
-        ? await supabase.auth.signUp({ email, password, options: { data: { display_name: name } } })
+        ? await supabase.auth.signUp({ email, password, options: { data: { display_name: name }, emailRedirectTo: new URL("/", location.href).href } })
         : await supabase.auth.signInWithPassword({ email, password });
     } catch (error) {
       submit.disabled = false;
@@ -597,9 +597,14 @@ function renderAccount() {
       return;
     }
     submit.disabled = false;
-    if (response.error) { result.textContent = response.error.message; return; }
+    if (response.error) {
+      result.textContent = response.error.code === "email_not_confirmed" || response.error.message?.toLowerCase() === "email not confirmed"
+        ? "Devi ancora confermare la tua email. Controlla la posta e lo spam, oppure invia di nuovo l’email di conferma qui sotto."
+        : response.error.message;
+      return;
+    }
     if (buttonValue === "signup" && !response.data.session) {
-      result.textContent = "Controlla la tua email per confermare l’account, poi accedi qui.";
+      result.textContent = "Controlla la tua email (anche nello spam) per confermare l’account, poi accedi qui. Se non la trovi, puoi richiederne un’altra.";
       form.elements.password.value = "";
       return;
     }
@@ -608,6 +613,37 @@ function renderAccount() {
     form.reset();
     if (hasAdminAccess()) notify("La console admin è disponibile nella tua area soci.");
     location.hash = matchReturnRoute || (armyDraft ? "home" : isApp() ? appReturnRoute : "dashboard"); matchReturnRoute = "";
+  });
+  document.querySelector("#resend-confirmation").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const form = button.form;
+    const result = form.querySelector("#auth-result");
+    const emailInput = form.elements.email;
+    if (!emailInput.reportValidity()) {
+      result.textContent = "Inserisci un indirizzo email valido per ricevere la conferma.";
+      return;
+    }
+    if (button.disabled) return;
+    button.disabled = true;
+    result.textContent = "Invio dell’email di conferma…";
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: emailInput.value.trim(),
+        options: { emailRedirectTo: new URL("/", location.href).href },
+      });
+      if (error?.code === "over_email_send_rate_limit" || error?.status === 429) {
+        result.textContent = "Troppe richieste. Attendi qualche minuto prima di riprovare.";
+      } else if (error) {
+        result.textContent = "Non è stato possibile inviare l’email. Riprova tra poco.";
+      } else {
+        result.textContent = "Se questo indirizzo deve ancora essere confermato, riceverai una nuova email. Controlla anche nello spam e usa il link più recente.";
+      }
+    } catch {
+      result.textContent = "Non è stato possibile inviare l’email. Riprova tra poco.";
+    } finally {
+      button.disabled = false;
+    }
   });
   document.querySelector("#forgot").addEventListener("click", async () => {
     const email = document.querySelector("#auth-form").elements.email.value.trim();
