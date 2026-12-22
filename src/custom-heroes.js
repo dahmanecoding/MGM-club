@@ -1,3 +1,4 @@
+import { fameRank } from "./hero-diary-data.js";
 const root = "#my-heroes";
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const selectFields = "id,name,faction,army_id,source,army_points,destiny_points,stats,keywords,weapons,abilities";
@@ -65,7 +66,7 @@ export function warscrollCard(hero, armyName="") {
     <div class="mh-core"><dl class="mh-stat-wheel" aria-label="Caratteristiche">${statCircle}</dl><div class="mh-points">
       ${hero.stats?.ward ? `<span class="mh-chip">Ward ${esc(hero.stats.ward)}</span>` : ""}
       ${hero.army_points != null ? `<span><b>${esc(hero.army_points)}</b> punti armata</span>` : ""}
-      ${hero.destiny_points != null ? `<span><b>${esc(hero.destiny_points)}</b> Destiny Points</span>` : ""}
+      ${hero.destiny_points != null ? `<span><b>${esc(hero.destiny_points)}</b> Punti Fama (scheda)</span>` : ""}
     </div></div>
     ${labelsOf(hero.keywords).length ? `<ul class="mh-tags" aria-label="Parole chiave">${labelsOf(hero.keywords).map(k=>`<li>${esc(k)}</li>`).join("")}</ul>` : ""}
     ${weapons}<section class="mh-card-section"><h3>Abilità</h3>${abilities || '<p class="mh-note">Nessuna abilità aggiunta.</p>'}</section>
@@ -97,7 +98,7 @@ function editorPage(hero, armies, factions) {
     <label class="mh-field">Armata collegata<select name="army_id"><option value="">Nessuna</option>${armies.map(a=>`<option value="${esc(a.id)}"${a.id===hero.army_id?" selected":""}>${esc(a.army_name)}</option>`).join("")}</select></label>
     ${field("Fonte del regolamento","source",hero.source,'maxlength=180 placeholder="Battletome, pagina o aggiornamento"')}
     ${field("Punti armata","army_points",money(hero.army_points),'type=number min=0 max=9999 step=1')}
-    ${field("Destiny Points","destiny_points",money(hero.destiny_points),'type=number min=0 max=9999 step=1')}
+    ${field("Punti Fama della scheda","destiny_points",money(hero.destiny_points),'type=number min=0 max=9999 step=1')}
     <div class="mh-span">${field("Parole chiave (separate da virgole)","keywords",labelsOf(hero.keywords).join(", "),"maxlength=600")}</div>
     </div></fieldset>
     <fieldset class="mh-form-panel mh-stat-fields"><legend>Caratteristiche</legend><div class="mh-form-grid mh-stat-grid">
@@ -154,7 +155,12 @@ export async function renderCustomHeroes({main,user,supabase,factions,route,prof
   const hero=heroResult.data, armies=armyResult.data || [];
   const findArmy = id => armies.find(a=>a.id===id);
   if(route.mode === "view") {
-    ready(`<div class="mh-tabletop">${warscrollCard(hero,findArmy(hero.army_id)?.army_name)}<div class="mh-actions"><a class="button" href="#table/hero/${esc(hero.id)}">Apri segnapunti</a><a class="button secondary" href="#hero-diary/${esc(hero.id)}">Diario dell’eroe</a><a class="button secondary" href="${urlFor(hero.id,"/edit")}">Modifica warscroll</a><button type="button" class="text-link" data-delete>Elimina eroe</button></div><p class="mh-message" role="status"></p></div>`);
+    ready(`<div class="mh-tabletop">${warscrollCard(hero,findArmy(hero.army_id)?.army_name)}<p class="mh-message" data-fame-balance role="status">Caricamento saldo Punti Fama…</p><div class="mh-actions"><a class="button" href="#table/hero/${esc(hero.id)}">Apri segnapunti</a><a class="button secondary" href="#hero-diary/${esc(hero.id)}">Punti Fama e diario</a><a class="button secondary" href="${urlFor(hero.id,"/edit")}">Modifica warscroll</a><button type="button" class="text-link" data-delete>Elimina eroe</button></div><p class="mh-message" role="status"></p></div>`);
+    const fame=content.querySelector("[data-fame-balance]");
+    supabase.from("match_fame_totals").select("earned,spent").eq("user_id",user.id).eq("character_key","hero:"+hero.id).maybeSingle().then(({data,error})=>{
+      if(!fame.isConnected)return;
+      fame.textContent=error?"Saldo Punti Fama non disponibile.":`${fameRank(data?.earned).label} · Punti Fama disponibili: ${Number(data?.earned??0)-Number(data?.spent??0)} · ${fameRank(data?.earned).next===null?"Rango massimo":fameRank(data?.earned).remaining+" PF al prossimo rango"}`;
+    },()=>{if(fame.isConnected)fame.textContent="Saldo Punti Fama non disponibile.";});
     const button=content.querySelector("[data-delete]");
     button.onclick=async()=>{
       if(!window.confirm("Eliminare questo eroe, il suo warscroll e gli appunti del suo diario?"))return;

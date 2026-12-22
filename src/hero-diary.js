@@ -1,4 +1,4 @@
-import { diaryUuid, escapeDiary as esc, heroDiaryPayload } from "./hero-diary-data.js";
+import { diaryUuid, escapeDiary as esc, heroDiaryPayload, fameCharacterKey, famePayload, fameBalance, fameRank } from "./hero-diary-data.js";
 import "./hero-diary.css";
 
 export { parseHeroDiaryRoute } from "./hero-diary-data.js";
@@ -15,7 +15,7 @@ export async function renderHeroDiary({main,user,route,supabase,onLogin}) {
   const byHero=route.mode==="hero";
   const panel=document.createElement("section");
   panel.className="hd-page";
-  panel.innerHTML=`<nav class="hd-nav" aria-label="Navigazione diario"><a href="#my-heroes">← I miei eroi</a><a href="#my-games">Le mie partite</a>${byHero?`<a href="#my-heroes/${esc(route.id)}">Warscroll</a>`:`<a href="#edit-match/${esc(route.id)}">Referto</a>`}</nav><h1>Diario dell’eroe</h1><div class="hd-content"><p role="status">Caricamento…</p></div>`;
+  panel.innerHTML=`<nav class="hd-nav" aria-label="Navigazione diario"><a href="#my-heroes">← I miei eroi</a><a href="#my-games">Le mie partite</a><a href="#glory">Mappa Path to Glory</a>${byHero?`<a href="#my-heroes/${esc(route.id)}">Warscroll</a>`:`<a href="#edit-match/${esc(route.id)}">Referto</a>`}</nav><h1>${byHero?"Diario dell’eroe":"Punti Fama e diario"}</h1><div class="hd-content"><p role="status">Caricamento…</p></div>`;
   main.replaceChildren(panel);
   const content=panel.querySelector(".hd-content");
   if(!user){
@@ -28,7 +28,7 @@ export async function renderHeroDiary({main,user,route,supabase,onLogin}) {
     byHero ? supabase.from("custom_heroes").select("id,name").eq("id",route.id).eq("user_id",owner).maybeSingle()
       : myMatches().eq("id",route.id).maybeSingle(),
     byHero ? myMatches().order("created_at",{ascending:false}).order("id").limit(50)
-      : supabase.from("custom_heroes").select("id,name").eq("user_id",owner).order("name").order("id").limit(100)
+      : supabase.from("custom_heroes").select("id,name,abilities").eq("user_id",owner).order("name").order("id").limit(100)
   ]);
   if(!panel.isConnected)return;
   if(context.error||choices.error){
@@ -43,10 +43,14 @@ export async function renderHeroDiary({main,user,route,supabase,onLogin}) {
 
   const fixed=context.data, available=choices.data??[];
   content.innerHTML=`<header class="hd-header"><h2>${esc(byHero?displayHero(fixed):matchLabel(fixed))}</h2><p>Appunti privati, visibili solo a te. Non modificano il warscroll né il percorso sulla mappa.</p></header>
-   <div data-editor></div><p role="status" class="hd-status" data-status></p><div class="hd-list" data-list></div><button class="button secondary" type="button" data-more hidden>Carica altre</button>`;
+   <div data-fame></div><div data-editor></div><p role="status" class="hd-status" data-status></p><div class="hd-list" data-list></div><button class="button secondary" type="button" data-more hidden>Carica altre</button>`;
   const editor=content.querySelector("[data-editor]"), list=content.querySelector("[data-list]");
   const more=content.querySelector("[data-more]"), status=content.querySelector("[data-status]");
   let offset=0, version=0;
+  const fameHost=content.querySelector("[data-fame]");
+  if(byHero)void mountHeroFame(fameHost,supabase,owner,fixed);
+  else void mountMatchFame(fameHost,supabase,owner,fixed.id,available);
+
 
   function noteCard(note){
     const article=document.createElement("article");
@@ -141,5 +145,122 @@ export async function renderHeroDiary({main,user,route,supabase,onLogin}) {
   }
   more.onclick=()=>load();
   paintEditor();
+  await load();
+}
+
+const fameTable="match_fame_ledger", fameTotals="match_fame_totals";
+const totalFields="character_key,character_name,earned,spent";
+const entryFields="id,character_key,character_name,earned,spent,spending";
+const amount=value=>Number(value)||0;
+const fameStats=totals=>{
+  const rank=fameRank(totals?.earned);
+  return `<p class="hd-fame-rank"><strong>${rank.label}</strong> · ${rank.next===null?"Rango massimo":`${rank.remaining} PF al prossimo rango`}</p><div class="hd-fame-stats"><div><strong>${amount(totals?.earned)}</strong><span>Guadagnati</span></div><div><strong>${amount(totals?.spent)}</strong><span>Spesi</span></div><div><strong>${fameBalance(totals??{})}</strong><span>Disponibili</span></div></div>`;
+};
+
+async function mountHeroFame(host,supabase,owner,hero){
+  const {data,error}=await supabase.from(fameTotals).select(totalFields).eq("user_id",owner).eq("character_key",fameCharacterKey(hero.id,hero.name)).maybeSingle();
+  if(!host.isConnected)return;
+  host.innerHTML=`<section class="hd-card"><h3>Punti Fama · ${esc(hero.name)}</h3>${error?'<p role="alert">Saldo non disponibile.</p>':fameStats(data)}<p>Saldo delle partite registrate. <a href="#my-games">Apri una partita Path to Glory</a> per registrare entrate e spese.</p></section>`;
+}
+
+async function mountMatchFame(host,supabase,owner,matchId,heroes){
+  const heroMap=new Map(heroes.map(h=>[fameCharacterKey(h.id,h.name),h]));
+  const nameFor=row=>heroMap.get(row.character_key)?.name??row.character_name;
+  const selectTotals=()=>supabase.from(fameTotals).select(totalFields).eq("user_id",owner).order("character_name").order("character_key").limit(500);
+  let entries=[], totals=[], version=0;
+  host.innerHTML=`<section class="hd-card hd-fame"><h3>Punti Fama</h3><p>Registrali per ogni personaggio che ha partecipato. Il saldo include le partite già registrate e resta privato.</p><div data-fame-rows></div><div data-fame-editor></div><p data-fame-status role="status"></p><button class="button secondary" type="button" data-fame-add hidden>+ Aggiungi personaggio</button></section>`;
+  const list=host.querySelector("[data-fame-rows]"),editor=host.querySelector("[data-fame-editor]"),message=host.querySelector("[data-fame-status]"),add=host.querySelector("[data-fame-add]");
+  async function load(){
+    const token=++version;
+    message.textContent="Caricamento…";
+    add.hidden=true;
+    const [saved,balances]=await Promise.all([
+      supabase.from(fameTable).select(entryFields).eq("user_id",owner).eq("match_id",matchId).order("character_name").order("id").limit(500),
+      selectTotals()
+    ]);
+    if(!host.isConnected||token!==version)return;
+    if(saved.error||balances.error){
+      message.textContent="Non riesco a caricare i Punti Fama.";
+      add.hidden=false;add.textContent="Riprova";add.onclick=load;return;
+    }
+    entries=saved.data??[];totals=balances.data??[];
+    list.replaceChildren();
+    for(const entry of entries){
+      const balance=totals.find(t=>t.character_key===entry.character_key)??entry;
+      const card=document.createElement("article");
+      card.className="hd-fame-character";
+      card.innerHTML=`<h4>${esc(nameFor(entry))}</h4>${fameStats(balance)}
+        <p>Questa partita: +${entry.earned} guadagnati · −${entry.spent} spesi</p>
+        ${entry.spending?.length?`<ul>${entry.spending.map(s=>`<li>${esc(s.points)} PF — ${esc(s.target)}</li>`).join("")}</ul>`:""}
+        <div class="hd-actions"><button class="text-link" type="button" data-edit>Modifica</button><button class="text-link" type="button" data-remove>Elimina</button></div>`;
+      card.querySelector("[data-edit]").onclick=()=>paint(entry);
+      card.querySelector("[data-remove]").onclick=async event=>{
+        if(!window.confirm("Eliminare i Punti Fama di questo personaggio per questa partita?"))return;
+        const button=event.currentTarget;button.disabled=true;
+        const {data,error}=await supabase.from(fameTable).delete().eq("id",entry.id).eq("user_id",owner).select("id").maybeSingle();
+        if(!host.isConnected)return;
+        if(error||!data){message.textContent="Eliminazione non riuscita.";button.disabled=false;return;}
+        editor.replaceChildren();await load();if(host.isConnected)message.textContent="Registro eliminato.";
+      };
+      list.append(card);
+    }
+    message.textContent=entries.length?"":"Nessun personaggio registrato per questa partita.";
+    add.hidden=false;add.textContent="+ Aggiungi personaggio";add.onclick=()=>paint();
+  }
+  function paint(entry=null){
+    const choices=new Map([...heroMap].map(([key,h])=>[key,{character_key:key,character_name:h.name}]));
+    for(const t of totals)if(t.character_key.startsWith("name:")&&!choices.has(t.character_key))choices.set(t.character_key,t);
+    const used=new Set(entries.map(e=>e.character_key));
+    const spendSuggestions=[...new Set([...choices.values()].map(c=>c.character_name).concat(heroes.flatMap(h=>Array.isArray(h.abilities)?h.abilities.map(a=>a?.name):[])).filter(Boolean))];
+    const available=[...choices.values()].filter(c=>!used.has(c.character_key));
+    editor.innerHTML=`<form class="hd-form hd-fame-form"><h4>${entry?"Modifica "+esc(nameFor(entry)):"Registra personaggio"}</h4>
+      ${entry?"":`<label>Personaggio<select name="character"><option value="">Nuovo personaggio (nome manuale)</option>${available.map(c=>`<option value="${esc(c.character_key)}">${esc(c.character_name)}</option>`).join("")}</select></label><label data-manual>Nome del personaggio<input name="character_name" maxlength="80" required placeholder="Usa lo stesso nome nelle prossime partite"></label>`}
+      <label>Punti Fama guadagnati in questa partita<input name="earned" type="number" min="0" max="9999" step="1" required value="${entry?.earned??0}"></label>
+      <h4>Spese di Punti Fama</h4><datalist id="fame-spend-targets">${spendSuggestions.map(name=>`<option value="${esc(name)}"></option>`).join("")}</datalist><div data-spend-list></div><button class="button secondary" type="button" data-add-spend>+ Aggiungi spesa</button>
+      <div class="hd-actions"><button class="button" type="submit">Salva Punti Fama</button><button class="text-link" type="button" data-cancel>Annulla</button></div><p role="status" data-fame-edit-status></p>
+    </form>`;
+    const form=editor.querySelector("form"),spendList=form.querySelector("[data-spend-list]"),addSpend=form.querySelector("[data-add-spend]"),status=form.querySelector("[data-fame-edit-status]");
+    const rowCount=()=>spendList.children.length;
+    const updateAdd=()=>{addSpend.disabled=rowCount()>=32;};
+    function spendRow(item={}){
+      if(rowCount()>=32)return;
+      const row=document.createElement("fieldset");row.className="hd-fame-spend";
+      row.innerHTML=`<legend>Spesa</legend><label>Punti spesi<input name="points" type="number" min="1" max="9999" step="1" required value="${esc(item.points)}"></label><label>Abilità / personaggio destinatario<input name="target" list="fame-spend-targets" maxlength="180" required value="${esc(item.target)}" placeholder="Es. Colpo possente"></label><button class="text-link" type="button" data-remove-spend>Rimuovi spesa</button>`;
+      row.querySelector("[data-remove-spend]").onclick=()=>{row.remove();updateAdd();};
+      spendList.append(row);updateAdd();
+    }
+    for(const item of entry?.spending??[])spendRow(item);
+    addSpend.onclick=()=>spendRow();
+    form.querySelector("[data-cancel]").onclick=()=>editor.replaceChildren();
+    if(!entry)form.elements.character.onchange=()=>{
+      const manual=form.querySelector("[data-manual]"),input=form.elements.character_name;
+      manual.hidden=Boolean(form.elements.character.value);input.disabled=manual.hidden;input.required=!manual.hidden;
+    };
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const button=form.querySelector('[type="submit"]');
+      if(button.disabled)return;
+      const selection=entry??choices.get(form.elements.character?.value);
+      const characterName=selection?.character_name??form.elements.character_name.value.trim();
+      const characterKey=selection?.character_key??fameCharacterKey(null,characterName);
+      if(!entry&&used.has(characterKey)){status.textContent="Personaggio già registrato. Usa Modifica.";return;}
+      const spending=[...spendList.children].map(row=>({points:row.querySelector('[name="points"]').value,target:row.querySelector('[name="target"]').value}));
+      const payload=famePayload({characterKey,characterName,earned:form.elements.earned.value,spending},{matchId});
+      if(payload.error){status.textContent=payload.error;return;}
+      button.disabled=true;status.textContent="Salvataggio…";
+      try{
+        const table=supabase.from(fameTable);
+        const {data,error}=entry
+          ? await table.update({earned:payload.entry.earned,spending:payload.entry.spending}).eq("id",entry.id).eq("user_id",owner).select("id").maybeSingle()
+          : await table.insert(payload.entry).select("id").maybeSingle();
+        if(!form.isConnected)return;
+        if(error||!data){status.textContent=error?.code==="23505"?"Personaggio già registrato. Riapri la partita e usa Modifica.":"Salvataggio non riuscito. Riprova.";return;}
+        editor.replaceChildren();await load();
+        if(host.isConnected)message.textContent="Punti Fama salvati.";
+      }catch{if(form.isConnected)status.textContent="Connessione non disponibile. Riprova.";}
+      finally{if(form.isConnected)button.disabled=false;}
+    };
+    if(entry)form.elements.earned.focus();else form.elements.character.focus();
+  }
   await load();
 }
