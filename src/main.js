@@ -106,7 +106,7 @@ function campaignExtras(match,withPhoto=true){
   const id=escapeHtml(match.id);
   return `<div class="cc-actions cc-match-links">
     ${withPhoto ? `<a class="text-link" href="#battle-photo/${id}">Foto della battaglia</a>` : ""}
-    <a class="text-link" href="#hero-diary/match/${id}">Diario dell’eroe</a>
+    <a class="text-link" href="#hero-diary/match/${id}">Punti Fama e diario</a>
   </div>`;
 }
 
@@ -202,7 +202,7 @@ async function matchPage(route){
   <label class="check" data-objective-method hidden><input type="checkbox" name="objective_result" ${noPoints || (!editing && !tableDraft) ? "checked" : ""}> Referto per obiettivi (senza punti)</label>
   ${canChronicle ? chronicleReportFields(entry) : ""}
   <div class="cc-actions">
-    <button class="button" type="submit" value="save">Salva risultato</button>
+    <button class="button" type="submit" value="save">Salva risultato</button><button class="button secondary" type="submit" value="fame" data-save-fame hidden>Salva e registra Punti Fama</button>
     ${canChronicle ? '<button class="button secondary cc-photo-submit" type="submit" value="photo" data-save-photo hidden>Salva e aggiungi foto</button>' : ""}
   </div><p data-report-status role="status"></p></form>
   ${campaignExtras(match,Boolean(entry))}`;
@@ -213,6 +213,7 @@ async function matchPage(route){
   function syncReportMethod(){
     const objectives=usesObjectives(), glory=form.elements.is_path_to_glory.checked, outcome=form.elements.outcome;
     form.querySelector("[data-objective-method]").hidden=!glory;
+    const fame=form.querySelector("[data-save-fame]");fame.hidden=!glory;fame.disabled=!glory;
     for(const field of form.querySelectorAll("[data-report-points]")){
       field.hidden=objectives;
       field.querySelector("input").disabled=objectives;
@@ -242,6 +243,8 @@ async function matchPage(route){
     const fields=form.elements,status=form.querySelector("[data-report-status]"),button=form.querySelector('button[value="save"]');
     if(button.disabled || currentUser?.id!==memberId)return;
     const wantsPhoto=event.submitter?.value==="photo";
+    const wantsFame=event.submitter?.value==="fame" && fields.is_path_to_glory.checked;
+    const fameSubmit=form.querySelector("[data-save-fame]");
     const first=match?.player_a||memberId,second=match?.player_b||fields.opponent.value;
     const objectives=usesObjectives();
     const pa=objectives?null:fields.points_a.valueAsNumber,pb=objectives?null:fields.points_b.valueAsNumber;
@@ -253,18 +256,21 @@ async function matchPage(route){
     if(wantsPhoto && !chronicle?.p_location_id){status.textContent="Scegli il luogo della battaglia prima di aggiungere una foto.";return;}
     button.disabled=true;
     if(photoSubmit)photoSubmit.disabled=true;
+    if(fameSubmit)fameSubmit.disabled=true;
     const table=supabase.from("match_results");
     const result=chronicle ? await supabase.rpc("save_chronicle_match",{
       p_match_id:editing?id:null,p_event_id:editing?null:id,p_opponent:editing?null:second,
       p_game_number:editing?null:fields.round.valueAsNumber,p_army_a:score.army_a,p_army_b:score.army_b,
       p_points_a:pa,p_points_b:pb,p_winner:score.winner,p_glory:score.is_path_to_glory,...chronicle
     }) : editing?await table.update(score).eq("id",id).select("id").single():
-      await table.insert({...score,event_id:id,player_a:first,player_b:second,game_number:fields.round.valueAsNumber});
+      await table.insert({...score,event_id:id,player_a:first,player_b:second,game_number:fields.round.valueAsNumber}).select("id").single();
     if(!result.error && tableDraft) clearReportedTableDraft(memberId,tableDraft);
     if(!panel.isConnected)return;
     button.disabled=false;
     if(photoSubmit)photoSubmit.disabled=photoSubmit.hidden;
+    if(fameSubmit)fameSubmit.disabled=fameSubmit.hidden;
     if(result.error){status.textContent=result.error.code==="23505"?"Partita già registrata. Apri Le mie partite per correggerla, oppure usa il numero successivo per una rivincita.":chronicle ? chronicleMessage(result.error) : "Salvataggio non riuscito. Verifica l’accesso e riprova.";return;}
+    if(wantsFame){const savedId=typeof result.data==="string"?result.data:result.data?.id;if(savedId){location.hash="hero-diary/match/"+savedId;return;}}
     if(wantsPhoto && typeof result.data==="string"){location.hash="battle-photo/"+result.data;return;}
     if(chronicle?.p_location_id)notify("Referto salvato. Controlla lo stato della cronaca in Le mie partite.");
     location.hash=score.is_path_to_glory && score.winner===memberId ? "glory" : "my-games";

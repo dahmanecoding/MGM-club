@@ -13,3 +13,11 @@
 .hd-meta{color:#e1c89d}
 .hd-notes{white-space:pre-wrap}
 .hd-page :is(a,button,input,select,textarea):focus-visible{outline:2px solid #f4cb76;outline-offset:2px}
+.hd-fame-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:.75rem 0}
+.hd-fame-stats div{display:grid;gap:.2rem;padding:.45rem;background:#121715;border-radius:.45rem;text-align:center;min-width:0}
+.hd-fame-stats strong{font-size:clamp(1rem,5vw,1.5rem);color:#e1c89d}
+.hd-fame-stats span{font-size:.75rem}
+.hd-fame-character{border-top:1px solid #81694366;padding:.75rem 0}
+.hd-fame-character h4,.hd-fame-form h4{margin:.25rem 0}
+.hd-fame-form{margin:.75rem 0}
+.hd-fame-spend{box-sizing:border-box;min-width:0;display:grid;gap:.5rem;border:1px solid #81694366;padding:.6rem;margin:0 0 .5rem}
