@@ -21,3 +21,5 @@
 .hd-fame-character h4,.hd-fame-form h4{margin:.25rem 0}
 .hd-fame-form{margin:.75rem 0}
 .hd-fame-spend{box-sizing:border-box;min-width:0;display:grid;gap:.5rem;border:1px solid #81694366;padding:.6rem;margin:0 0 .5rem}
+.hd-fame-rank{color:#e1c89d;font-size:.875rem}
+.hd-fame-rank strong{font-size:1.05rem}

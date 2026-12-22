@@ -1,3 +1,4 @@
+import { fameRank } from "./hero-diary-data.js";
 const root = "#my-heroes";
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const selectFields = "id,name,faction,army_id,source,army_points,destiny_points,stats,keywords,weapons,abilities";
@@ -158,7 +159,7 @@ export async function renderCustomHeroes({main,user,supabase,factions,route,prof
     const fame=content.querySelector("[data-fame-balance]");
     supabase.from("match_fame_totals").select("earned,spent").eq("user_id",user.id).eq("character_key","hero:"+hero.id).maybeSingle().then(({data,error})=>{
       if(!fame.isConnected)return;
-      fame.textContent=error?"Saldo Punti Fama non disponibile.":`Punti Fama disponibili: ${Number(data?.earned??0)-Number(data?.spent??0)} (dalle partite registrate)`;
+      fame.textContent=error?"Saldo Punti Fama non disponibile.":`${fameRank(data?.earned).label} · Punti Fama disponibili: ${Number(data?.earned??0)-Number(data?.spent??0)} · ${fameRank(data?.earned).next===null?"Rango massimo":fameRank(data?.earned).remaining+" PF al prossimo rango"}`;
     },()=>{if(fame.isConnected)fame.textContent="Saldo Punti Fama non disponibile.";});
     const button=content.querySelector("[data-delete]");
     button.onclick=async()=>{

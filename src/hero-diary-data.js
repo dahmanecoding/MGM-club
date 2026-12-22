@@ -41,3 +41,12 @@ export function famePayload({earned,characterName,characterKey,spending=[]},{mat
   return {entry:{match_id:matchId,character_key:characterKey,character_name:name,earned:Number(earned),spending:items}};
 }
 export const fameBalance=({earned=0,spent=0}={})=>Number(earned)-Number(spent);
+
+// Rank is cumulative fame gained; spending never reduces rank.
+export function fameRank(earned=0){
+  const n=Number(earned);
+  const total=Number.isFinite(n)&&n>=0?Math.floor(n):0;
+  if(total>=45)return {label:"Legendary",next:null,remaining:0};
+  const [label,next]=total>=30?["Possente",45]:total>=15?["Elite",30]:total>=5?["Aspiring",15]:["Senza rango",5];
+  return {label,next,remaining:next-total};
+}

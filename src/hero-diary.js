@@ -1,4 +1,4 @@
-import { diaryUuid, escapeDiary as esc, heroDiaryPayload, fameCharacterKey, famePayload, fameBalance } from "./hero-diary-data.js";
+import { diaryUuid, escapeDiary as esc, heroDiaryPayload, fameCharacterKey, famePayload, fameBalance, fameRank } from "./hero-diary-data.js";
 import "./hero-diary.css";
 
 export { parseHeroDiaryRoute } from "./hero-diary-data.js";
@@ -152,7 +152,10 @@ const fameTable="match_fame_ledger", fameTotals="match_fame_totals";
 const totalFields="character_key,character_name,earned,spent";
 const entryFields="id,character_key,character_name,earned,spent,spending";
 const amount=value=>Number(value)||0;
-const fameStats=totals=>`<div class="hd-fame-stats"><div><strong>${amount(totals?.earned)}</strong><span>Guadagnati</span></div><div><strong>${amount(totals?.spent)}</strong><span>Spesi</span></div><div><strong>${fameBalance(totals??{})}</strong><span>Disponibili</span></div></div>`;
+const fameStats=totals=>{
+  const rank=fameRank(totals?.earned);
+  return `<p class="hd-fame-rank"><strong>${rank.label}</strong> · ${rank.next===null?"Rango massimo":`${rank.remaining} PF al prossimo rango`}</p><div class="hd-fame-stats"><div><strong>${amount(totals?.earned)}</strong><span>Guadagnati</span></div><div><strong>${amount(totals?.spent)}</strong><span>Spesi</span></div><div><strong>${fameBalance(totals??{})}</strong><span>Disponibili</span></div></div>`;
+};
 
 async function mountHeroFame(host,supabase,owner,hero){
   const {data,error}=await supabase.from(fameTotals).select(totalFields).eq("user_id",owner).eq("character_key",fameCharacterKey(hero.id,hero.name)).maybeSingle();
