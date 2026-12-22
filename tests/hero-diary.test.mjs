@@ -49,3 +49,14 @@ test("fame declines malformed character, match, points, and unnamed purchases",(
   assert.ok(famePayload({...valid,characterKey:"hero:bad"},{matchId:match}).error);
   assert.ok(famePayload(valid,{matchId:"bogus"}).error);
 });
+
+import { fameRank } from "../src/hero-diary-data.js";
+test("fame rank promotes at the exact user-provided thresholds",()=>{
+  for(const [earned,label,next] of [[0,"Senza rango",5],[4,"Senza rango",5],[5,"Aspiring",15],[14,"Aspiring",15],[15,"Elite",30],[29,"Elite",30],[30,"Possente",45],[44,"Possente",45],[45,"Legendary",null],[99,"Legendary",null]]){
+    assert.deepEqual(fameRank(earned),{label,next,remaining:next===null?0:next-earned});
+  }
+  assert.equal(fameRank("15").label,"Elite");
+  const totals={earned:30,spent:29};
+  assert.equal(fameBalance(totals),1);
+  assert.equal(fameRank(totals.earned).label,"Possente");
+});
