@@ -1,6 +1,8 @@
 import { usesTablePoints } from "./blighted-objectives.js";
 import "./overrides.css";
 import "./app.css";
+import { homeDiceMarkup, bindHomeDice } from "./home-dice.js";
+import "./home-dice.css";
 import { isApp, syncAppShell, appDisplay } from "./pwa.js";
 import { supabase, passwordRecoveryLanding } from "./supabase.js";
 import { passwordRecoveryRedirect } from "./recovery-route.js";
@@ -1199,8 +1201,9 @@ async function renderAppPage(route) {
     main.querySelectorAll('[data-filter]').forEach(button=>button.onclick=()=>{main.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b===button));paint(button.dataset.filter);});
     paint(); return;
   }
-  main.innerHTML = `<section class="app-home"><div class="app-map"><h1 class="atlas-heading">Le sedi di Faenza</h1><div class="atlas-art"><img src="/mgm-realm-map.webp" alt="Atlante fantasy di Faenza: fortezze, fiume e due luoghi di ritrovo MGM" fetchpriority="high" /><button class="venue-pin pin-cappuccini" data-map-venue="Cappuccini" aria-expanded="false" aria-controls="venue-popup">${icon('pin')}<span>Cappuccini</span></button><button class="venue-pin pin-franchi" data-map-venue="Franchi" aria-expanded="false" aria-controls="venue-popup">${icon('pin')}<span>Franchi</span></button></div><div id="venue-popup" class="venue-popup" hidden></div></div><div class="app-home-body"><div class="app-section-heading"><h2>Prossime giornate</h2><a href="#games">Tutte le giornate</a></div><div id="app-next-events" aria-live="polite"><p>Caricamento delle giornate…</p></div>${homeArmyPanel()}<a class="app-glory-link" href="#glory">${icon("banner")}<span><strong>Path to Glory</strong><small>La storia della tua armata, partita dopo partita</small></span>${icon("arrow")}</a></div></section>`;
+  main.innerHTML = `<section class="app-home"><div class="app-map"><h1 class="atlas-heading">Le sedi di Faenza</h1><div class="atlas-art"><img src="/mgm-realm-map.webp" alt="Atlante fantasy di Faenza: fortezze, fiume e due luoghi di ritrovo MGM" fetchpriority="high" /><button class="venue-pin pin-cappuccini" data-map-venue="Cappuccini" aria-expanded="false" aria-controls="venue-popup">${icon('pin')}<span>Cappuccini</span></button><button class="venue-pin pin-franchi" data-map-venue="Franchi" aria-expanded="false" aria-controls="venue-popup">${icon('pin')}<span>Franchi</span></button></div><div id="venue-popup" class="venue-popup" hidden></div></div><div class="app-home-body"><div class="app-section-heading"><h2>Prossime giornate</h2><a href="#games">Tutte le giornate</a></div><div id="app-next-events" aria-live="polite"><p>Caricamento delle giornate…</p></div>${homeDiceMarkup()}${homeArmyPanel()}<a class="app-glory-link" href="#glory">${icon("banner")}<span><strong>Path to Glory</strong><small>La storia della tua armata, partita dopo partita</small></span>${icon("arrow")}</a></div></section>`;
   bindArmyForm(main);
+  bindHomeDice(main);
   let homeRoster;
   let events=[],loadError=false,loaded=false;
   const popup=main.querySelector('#venue-popup');
