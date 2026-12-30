@@ -3,6 +3,7 @@ import "./overrides.css";
 import "./app.css";
 import { homeDiceMarkup, bindHomeDice } from "./home-dice.js";
 import "./home-dice.css";
+import "./web-home.css";
 import { isApp, syncAppShell, appDisplay } from "./pwa.js";
 import { supabase, passwordRecoveryLanding } from "./supabase.js";
 import { passwordRecoveryRedirect } from "./recovery-route.js";
