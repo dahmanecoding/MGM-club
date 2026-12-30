@@ -1,0 +1,170 @@
+/* Browser-site homepage only. The installed PWA and all member routes retain their styles. */
+body:not(.app-mode):has(> main > .intro) {
+  --web-gutter: clamp(1.25rem, 5vw, 4.5rem);
+  --web-section: clamp(3rem, 6vw, 5.5rem);
+}
+body:not(.app-mode):has(> main > .intro) > header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  height: auto;
+  min-height: 5.5rem;
+  padding: 1rem var(--web-gutter);
+  gap: .75rem clamp(.75rem, 2vw, 1.75rem);
+}
+body:not(.app-mode):has(> main > .intro) > header > * { min-width: 0; }
+body:not(.app-mode):has(> main > .intro) > header .brand { white-space: nowrap; gap: .65rem; }
+body:not(.app-mode):has(> main > .intro) > header nav {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .25rem clamp(.65rem, 1.6vw, 1.3rem);
+  font-size: .925rem;
+}
+body:not(.app-mode):has(> main > .intro) > header nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  line-height: 1.25;
+}
+body:not(.app-mode):has(> main > .intro) > header .account-link { min-height: 44px; white-space: nowrap; font-size: .9rem; }
+body:not(.app-mode):has(> main > .intro) > header .install-app { margin: 0; white-space: nowrap; font-size: .875rem; padding: .65rem .85rem; }
+body:not(.app-mode):has(> main > .intro) > main > section {
+  padding: var(--web-section) var(--web-gutter);
+}
+body:not(.app-mode):has(> main > .intro) .intro {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  min-height: 0;
+  align-items: center;
+}
+body:not(.app-mode):has(> main > .intro) .intro h1 {
+  font-size: clamp(2.6rem, 5.5vw, 5.75rem);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+body:not(.app-mode):has(> main > .intro) .intro-copy p { margin-block: 1.25rem 1.5rem; }
+body:not(.app-mode):has(> main > .intro) .intro-copy .text-link { width: fit-content; margin-top: .5rem; }
+body:not(.app-mode):has(> main > .intro) .table-scene { padding: 0; }
+body:not(.app-mode):has(> main > .intro) .realm-map {
+  transform: none;
+  padding: clamp(.35rem, 1vw, .65rem);
+  max-width: 100%;
+  box-shadow: inset 0 0 0 2px #4c392c;
+}
+body:not(.app-mode):has(> main > .intro) .realm-map img { height: auto; object-fit: contain; }
+body:not(.app-mode):has(> main > .intro) .hero-section::before,
+body:not(.app-mode):has(> main > .intro) #games::before,
+body:not(.app-mode):has(> main > .intro) .contact::before { display: none; }
+body:not(.app-mode):has(> main > .intro) .section-top { gap: .75rem 1.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+body:not(.app-mode):has(> main > .intro) .section-top p { margin: .25rem 0 0; }
+body:not(.app-mode):has(> main > .intro) .hero-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+}
+body:not(.app-mode):has(> main > .intro) .hero-tabs::before,
+body:not(.app-mode):has(> main > .intro) .hero-tabs::after { display: none; }
+body:not(.app-mode):has(> main > .intro) .hero-tabs button {
+  min-width: 0;
+  min-height: 52px;
+  padding: .75rem .6rem;
+  gap: .4rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+body:not(.app-mode):has(> main > .intro) #hero-detail {
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  min-height: 0;
+}
+body:not(.app-mode):has(> main > .intro) .hero-emblem { min-height: clamp(18rem, 31vw, 32rem); }
+body:not(.app-mode):has(> main > .intro) .hero-description { padding: clamp(1.25rem, 3.5vw, 2.5rem); }
+body:not(.app-mode):has(> main > .intro) .hero-description h3 { font-size: clamp(1.65rem, 3.2vw, 2.4rem); line-height: 1.2; }
+body:not(.app-mode):has(> main > .intro) .hero-description p { font-size: 1rem; }
+body:not(.app-mode):has(> main > .intro) .hero-description .stats {
+  position: relative; /* Anchor the ring to its own circle, not the hero description. */
+  width: min(230px, 100%);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  margin-block: 1.25rem;
+  box-shadow: none;
+}
+body:not(.app-mode):has(> main > .intro) .stats::before { inset: 5px; }
+body:not(.app-mode):has(> main > .intro) .stats > div { gap: .15rem; padding: .4rem .3rem; }
+body:not(.app-mode):has(> main > .intro) .stats small { font-size: .625rem; letter-spacing: 0; overflow-wrap: normal; }
+body:not(.app-mode):has(> main > .intro) .stats strong { font-size: 1.85rem; }
+body:not(.app-mode):has(> main > .intro) .hero-actions { display: grid; grid-template-columns: minmax(0, 1fr) 46px 46px; gap: .5rem; }
+body:not(.app-mode):has(> main > .intro) .hero-actions .button { margin: 0; padding-inline: .75rem; min-width: 0; }
+body:not(.app-mode):has(> main > .intro) .hero-actions .button svg { width: 18px; }
+body:not(.app-mode):has(> main > .intro) .profile-sources { overflow-wrap: anywhere; }
+body:not(.app-mode):has(> main > .intro) .contact,
+body:not(.app-mode):has(> main > .intro) .club {
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: clamp(1.75rem, 5vw, 4rem);
+}
+body:not(.app-mode):has(> main > .intro) .contact form {
+  box-shadow: none;
+  min-width: 0;
+  display: grid;
+  gap: .85rem;
+}
+body:not(.app-mode):has(> main > .intro) .contact form::before { display: none; }
+body:not(.app-mode):has(> main > .intro) .contact form label { margin: 0; min-width: 0; }
+body:not(.app-mode):has(> main > .intro) .contact form .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+body:not(.app-mode):has(> main > .intro) .contact form input,
+body:not(.app-mode):has(> main > .intro) .contact form select,
+body:not(.app-mode):has(> main > .intro) .contact form textarea { max-width: 100%; min-width: 0; font-size: 1rem; }
+body:not(.app-mode):has(> main > .intro) .contact form .check { display: block; line-height: 1.55; }
+body:not(.app-mode):has(> main > .intro) .contact form .check input { width: 18px; vertical-align: middle; margin: 0 .4rem 0 0; }
+body:not(.app-mode):has(> main > .intro) .contact form .button { justify-self: start; max-width: 100%; }
+body:not(.app-mode):has(> main > .intro) .request-result:empty { display: none; }
+body:not(.app-mode):has(> main > .intro) #games .section-top .button { max-width: 100%; white-space: normal; }
+body:not(.app-mode):has(> main > .intro) #games .event-row { grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) minmax(0, auto); gap: 1rem; }
+body:not(.app-mode):has(> main > .intro) #games .event-row > *,
+body:not(.app-mode):has(> main > .intro) .venues > * { min-width: 0; overflow-wrap: anywhere; }
+body:not(.app-mode):has(> main > .intro) #games .event-controls { max-width: 100%; }
+body:not(.app-mode):has(> main > .intro) #games .empty-events { align-items: center; padding: 1.25rem; gap: 1rem; }
+body:not(.app-mode):has(> main > .intro) #games .empty-events p { margin: 0; }
+body:not(.app-mode):has(> main > .intro) > main > .web-armies { padding-block: 0; }
+body:not(.app-mode):has(> main > .intro) .web-armies .home-armies { margin: 0 0 var(--web-section); }
+body:not(.app-mode):has(> main > .intro) .glory-teaser { gap: 1.5rem; }
+body:not(.app-mode):has(> main > .intro) .venues { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+body:not(.app-mode):has(> main > .intro) .venues article::after { display: none; }
+body:not(.app-mode):has(> main > .intro) .venues .text-link { align-items: center; gap: .4rem; overflow-wrap: anywhere; font-size: .9rem; }
+body:not(.app-mode):has(> main > .intro) > footer { gap: 1.25rem; padding: 2rem var(--web-gutter); }
+body:not(.app-mode):has(> main > .intro) > footer > * { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 1120px) {
+  body:not(.app-mode):has(> main > .intro) > header { grid-template-columns: minmax(0, 1fr) auto auto; }
+  body:not(.app-mode):has(> main > .intro) > header nav { grid-row: 2; grid-column: 1/-1; width: 100%; justify-content: start; border-top: 1px solid var(--line); padding-top: .4rem; }
+  body:not(.app-mode):has(> main > .intro) > header .account-link { grid-column: 2; grid-row: 1; }
+  body:not(.app-mode):has(> main > .intro) > header .install-app { grid-column: 3; grid-row: 1; }
+  body:not(.app-mode):has(> main > .intro) .hero-tabs button { font-size: .9rem; }
+}
+@media (max-width: 780px) {
+  body:not(.app-mode):has(> main > .intro) .intro,
+  body:not(.app-mode):has(> main > .intro) #hero-detail,
+  body:not(.app-mode):has(> main > .intro) .contact,
+  body:not(.app-mode):has(> main > .intro) .club,
+  body:not(.app-mode):has(> main > .intro) #games .event-row { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  body:not(.app-mode):has(> main > .intro) #hero-detail { gap: 0; }
+  body:not(.app-mode):has(> main > .intro) .intro h1 { font-size: clamp(2.55rem, 8.5vw, 4rem); }
+  body:not(.app-mode):has(> main > .intro) .hero-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:not(.app-mode):has(> main > .intro) .hero-tabs button { flex-direction: row; font-size: .875rem; }
+  body:not(.app-mode):has(> main > .intro) .hero-emblem { min-height: clamp(16rem, 60vw, 23rem); }
+  body:not(.app-mode):has(> main > .intro) .contact form .form-row { grid-template-columns: minmax(0, 1fr); }
+  body:not(.app-mode):has(> main > .intro) #games .event-controls { align-items: flex-start; }
+}
+@media (max-width: 520px) {
+  body:not(.app-mode):has(> main > .intro) > header { grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; }
+  body:not(.app-mode):has(> main > .intro) > header nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .5rem; }
+  body:not(.app-mode):has(> main > .intro) > header .account-link { grid-column: 2; grid-row: 1; }
+  body:not(.app-mode):has(> main > .intro) > header .install-app:not([hidden]) { grid-column: 1/-1; grid-row: 3; width: 100%; justify-self: stretch; }
+  body:not(.app-mode):has(> main > .intro) > header .brand small { font-size: .625rem; letter-spacing: .04em; }
+  body:not(.app-mode):has(> main > .intro) > header .crest { width: 42px; height: 36px; }
+  body:not(.app-mode):has(> main > .intro) .hero-actions { grid-template-columns: 1fr 1fr; }
+  body:not(.app-mode):has(> main > .intro) .hero-actions .button { grid-column: 1/-1; }
+  body:not(.app-mode):has(> main > .intro) .hero-actions #prev-hero { justify-self: end; }
+  body:not(.app-mode):has(> main > .intro) .hero-actions #next-hero { justify-self: start; }
+  body:not(.app-mode):has(> main > .intro) .venues { grid-template-columns: minmax(0, 1fr); }
+  body:not(.app-mode):has(> main > .intro) > footer { grid-template-columns: minmax(0, 1fr); }
+}
