@@ -13,7 +13,7 @@ function sessionHarness({hash="#profile",userId}={}) {
   const db = {select:()=>db,eq:(_key,id)=>{calls.push(id);return db;},maybeSingle:()=>new Promise(resolve=>{resolveStaff=resolve;})};
   const globals = {
     currentUser:userId?{id:userId}:null,currentStaff:userId?{role:"admin"}:null,staffAccessError:null,
-    staffSessionVersion:0,recoveryMemberId:null,renderedView:"test",location:{hash},
+    staffSessionVersion:0,recoveryMemberId:null,authEventVersion:0,renderedView:"test",location:{hash},
     supabase:{auth:{onAuthStateChange:fn=>{listener=fn;}},from:()=>db},
     setTimeout:fn=>tasks.push(fn),renderForHash:()=>render.push(globals.location.hash),
     parseHeroRoute:()=>null,parseTableRoute:id=>id.startsWith("table"),parseGloryPlaceRoute:()=>null,
@@ -71,4 +71,11 @@ test("password recovery still routes to reset, outside the auth callback",()=>{
   assert.equal(h.globals.location.hash,"#account");
   h.flush();
   assert.equal(h.globals.location.hash,"reset");
+});
+
+test("a null INITIAL_SESSION event is not treated as an explicit logout",()=>{
+  const h=sessionHarness({userId:"alice"});
+  h.send("INITIAL_SESSION");
+  assert.equal(h.globals.currentUser.id,"alice");
+  assert.equal(h.tasks.length,0);
 });
