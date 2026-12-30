@@ -4,6 +4,7 @@ import "./app.css";
 import { isApp, syncAppShell, appDisplay } from "./pwa.js";
 import { supabase, passwordRecoveryLanding } from "./supabase.js";
 import { passwordRecoveryRedirect } from "./recovery-route.js";
+import { inspectSession, needsSessionCheck } from "./session-reconnect.js";
 import { gloryLocations, gloryState } from "./glory-path.js";
 import { parseHeroRoute, renderCustomHeroes } from "./custom-heroes.js";
 import "./custom-heroes.css";
@@ -19,6 +20,10 @@ import { parseHeroDiaryRoute, renderHeroDiary } from "./hero-diary.js";
 const armies = ["Cities of Sigmar", "Daughters of Khaine", "Idoneth Deepkin", "Kharadron Overlords", "Khazalite Holds", "Lumineth Realm-lords", "Seraphon", "Stormcast Eternals", "Sylvaneth", "Blades of Khorne", "Disciples of Tzeentch", "Hedonites of Slaanesh", "Helsmiths of Hashut", "Maggotkin of Nurgle", "Skaven", "Slaves to Darkness", "Flesh-eater Courts", "Nighthaunt", "Ossiarch Bonereapers", "Soulblight Gravelords", "Gloomspite Gitz", "Ironjawz", "Kruleboyz", "Ogor Mawtribes", "Sons of Behemat"];
 let currentUser = null;
 let authReady = false;
+let authCheckFailed = false;
+let authCheckPending = false;
+let authRetryTimer;
+let authEventVersion = 0;
 let recoveryMemberId = null;
 let currentStaff = null;
 let staffSessionVersion = 0;
@@ -964,6 +969,13 @@ function renderForHash() {
   document.body.dataset.appSection = id;
   appRenderToken++;
   syncAppShell(id);
+  if (!authReady && needsSessionCheck(id) && !(id === "reset" && recoveryMemberId)) {
+    renderedView = "auth-reconnecting";
+    footer.hidden = isApp();
+    main.innerHTML = `<section class="reading"><h1>Connessione MGM.</h1><p role="status">${authCheckFailed ? "Il servizio di accesso non risponde. Non è necessario uscire o inserire di nuovo la password: riproviamo appena possibile." : "Verifica dell’accesso in corso…"}</p><button class="button secondary" id="retry-session" type="button" ${authCheckPending ? "disabled" : ""}>Riprova</button><a class="text-link" href="#home">Torna alla mappa</a></section>`;
+    main.querySelector("#retry-session").onclick = () => void checkInitialSession();
+    return;
+  }
   const photoRoute=parseBattlePhotoRoute(id);
   const diaryRoute=parseHeroDiaryRoute(id);
   if(photoRoute || diaryRoute){
@@ -1033,19 +1045,46 @@ document.addEventListener("click", (event) => {
   if (["account", "admin", "privacy", "reset", "home", "heroes", "games", "club", "contact", "beginner"].includes(target)) return;
 });
 window.addEventListener("hashchange", renderForHash);
-supabase.auth.getSession().then(({ data }) => {
-  currentUser = data.session?.user || null;
-}).finally(() => {
-  authReady = true;
-  if (passwordRecoveryLanding || location.hash === "#reset") {
-    renderedView = "";
-    location.hash = "reset";
-    renderForHash();
-  } else {
-    void loadCurrentStaff().then(renderForHash);
+// Keep the original route while the SDK tries to restore its saved session.
+// Retry only unresolved startup sessions, not every authenticated request.
+async function checkInitialSession() {
+  if (authReady || authCheckPending) return;
+  clearTimeout(authRetryTimer);
+  authCheckPending = true;
+  const version = authEventVersion;
+  const result = await inspectSession(supabase.auth);
+  authCheckPending = false;
+  if (version === authEventVersion && !result.ready) {
+    authCheckFailed = true;
+    if (!renderedView || renderedView === "auth-reconnecting") renderForHash();
+    if (!document.hidden && navigator.onLine !== false) {
+      authRetryTimer = setTimeout(() => void checkInitialSession(), 30000);
+    }
+    return;
   }
+  // A real SIGNED_OUT or a fresher SDK session event supersedes this read.
+  if (version === authEventVersion) currentUser = result.user;
+  authReady = true;
+  authCheckFailed = false;
+  renderedView = "";
+  if (passwordRecoveryLanding || location.hash === "#reset") {
+    location.hash = "reset";
+  }
+  if (currentUser) void loadCurrentStaff();
+  renderForHash();
+}
+void checkInitialSession();
+window.addEventListener("online", () => void checkInitialSession());
+window.addEventListener("pageshow", () => void checkInitialSession());
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void checkInitialSession();
 });
 supabase.auth.onAuthStateChange((event, session) => {
+  // INITIAL_SESSION(null) also fires when an expired token cannot be refreshed
+  // due to a network error. The explicit startup check distinguishes it from
+  // an actual sign-out.
+  if (event === "INITIAL_SESSION" && !session) return;
+  if (event === "SIGNED_OUT" || session?.user) authEventVersion++;
   const previousMember = currentUser?.id;
   currentUser = session?.user || null;
   const memberId = currentUser?.id;
@@ -1070,7 +1109,10 @@ supabase.auth.onAuthStateChange((event, session) => {
       renderedView = "";
       location.hash = "reset";
       renderForHash();
-    } else if (["#dashboard","#account","#admin"].includes(location.hash)) renderForHash();
+    } else if (["#dashboard","#account","#admin"].includes(location.hash)) {
+      if (memberChanged) renderedView = "";
+      renderForHash();
+    }
     else if (memberChanged &&
       (["#profile","#armies","#create","#glory","#my-games"].includes(location.hash) ||
         /^#(?:report|edit-match)\//.test(location.hash) ||
