@@ -23,3 +23,31 @@
 .home-dice-reading output { font: 600 3rem/1 "Barlow Condensed", sans-serif; color: #f3ca8c; font-variant-numeric: tabular-nums; }
 @media (max-width: 350px) { .home-dice-layout { gap: .6rem; grid-template-columns: minmax(0, 1fr) minmax(80px, .65fr); } .home-dice-roll { font-size: .78rem; } }
 @media (min-width: 650px) { .home-dice-layout { max-width: 440px; } }
+.home-dice-quantity { display: grid; gap: .3rem; min-width: 0; }
+.home-dice-quantity label { font-size: .79rem; line-height: 1.25; color: #eee9dd; }
+.home-dice-stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: .3rem; }
+.home-dice-stepper button, .home-dice-stepper input {
+  min-height: 44px; min-width: 0; width: 100%; padding: .25rem;
+  border: 1px solid #9c8258; border-radius: 3px;
+  background: #1b2b21; color: #f8e4bc; font: inherit; font-weight: 700; text-align: center;
+}
+.home-dice-stepper button { cursor: pointer; font-size: 1.25rem; }
+.home-dice-stepper button:disabled { opacity: .46; cursor: default; }
+.home-dice-stepper input { appearance: textfield; -moz-appearance: textfield; font-variant-numeric: tabular-nums; }
+.home-dice-stepper input::-webkit-inner-spin-button, .home-dice-stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.home-dice-breakdown { grid-column: 1 / -1; min-width: 0; }
+.home-dice-breakdown[hidden] { display: none; }
+.home-dice-breakdown h3 { font-family: inherit; font-size: .82rem; font-weight: 600; color: #eee9dd; margin: 0 0 .45rem; }
+.home-dice-results {
+  list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(29px, 1fr)); gap: .35rem;
+}
+.home-dice-results li {
+  display: grid; min-height: 34px; place-items: center; padding: .2rem;
+  border: 1px solid #65593f; border-radius: 3px; background: #1b251f;
+  color: #f3ca8c; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+@media (max-width: 350px) {
+  .home-dice-layout { grid-template-columns: minmax(0, 1fr); }
+  .home-dice-reading { min-height: 76px; }
+}
